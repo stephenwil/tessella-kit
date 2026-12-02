@@ -1,0 +1,22 @@
+{
+  "name": "tessella-kit",
+  "version": "1.0.0",
+  "description": "Write music for the Tessella synth in code or with an AI agent: a song format, a CLI, share links and an MCP server, on the real sound engine (WebAssembly).",
+  "license": "MIT AND GPL-3.0-only",
+  "author": "Stephen Wilson",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": {
+    "tessella-compose": "bin/compose_song.mjs",
+    "tessella-mcp": "mcp/tessella_mcp_server.mjs",
+    "tessella-cover": "lib/tessella_thumbnail.mjs"
+  },
+  "exports": {
+    "./compose": "./lib/tessella_compose.mjs",
+    "./share": "./lib/share.js",
+    "./thumbnail": "./lib/tessella_thumbnail.mjs"
+  },
+  "scripts": { "test": "node test/smoke.mjs" },
+  "repository": { "type": "git", "url": "https://github.com/stephenwil/tessella-kit" },
+  "homepage": "https://stephenwil.github.io/tessella-showcase/"
+}

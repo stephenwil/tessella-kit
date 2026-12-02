@@ -1,0 +1,389 @@
+{
+  "schema": "tessella.tunes.v1",
+  "studio": "Tessella Studio",
+  "description": "Curated Tessella generative tune carts (.tsp) — seed-deterministic 4-track compositions playable live in WebAssembly.",
+  "tunes": [
+    {
+      "id": "iron-comet",
+      "name": "IRON COMET",
+      "file": "iron-comet.tsp",
+      "author": "Tessella Studio (composed with the MCP compose tools)",
+      "collection": "Custom Studio",
+      "isCustom": true,
+      "genre": "Arcade Shoot-'em-up / FM Rock",
+      "bpm": 150,
+      "scale": "D Minor",
+      "accent": "#ff5a36",
+      "engines": [
+        "DRUM",
+        "FM6",
+        "ORACLE",
+        "FM6"
+      ],
+      "generators": [
+        "STEP",
+        "STEP",
+        "STEP",
+        "STEP"
+      ],
+      "tags": [
+        "arcade",
+        "shmup",
+        "fm",
+        "brass",
+        "composed",
+        "song"
+      ],
+      "desc": "An original late-80s arcade shooter theme: 909 drums, a galloping FM bass, bright 16th arpeggios and a heroic FM brass lead. Intro, verse, chorus, a half-time bridge and an ending, played as a SONG.",
+      "knobs": "A composed piece (every track on STEP): open it in the Studio and edit the notes, or try T4 on another lead sound.",
+      "cover": "thumbs/iron-comet.svg",
+      "banner": "thumbs/iron-comet-wide.svg"
+    },
+    {
+      "id": "soft-lantern",
+      "name": "SOFT LANTERN",
+      "file": "soft-lantern.tsp",
+      "author": "Tessella Studio (composed with the MCP compose tools)",
+      "collection": "Custom Studio",
+      "isCustom": true,
+      "genre": "Lullaby / Sleep Ambient",
+      "bpm": 60,
+      "scale": "F Major",
+      "accent": "#f5c97a",
+      "engines": [
+        "TRIO",
+        "FM6",
+        "FM6",
+        "PHYS"
+      ],
+      "generators": [
+        "STEP",
+        "STEP",
+        "STEP",
+        "STEP"
+      ],
+      "tags": [
+        "lullaby",
+        "sleep",
+        "calm",
+        "music box",
+        "composed",
+        "song"
+      ],
+      "desc": "A slow lullaby to fall asleep to: a soft pad, a low hum, a music-box bell tune and a gentle harp. No drums. It thins out over five minutes and ends on one long chord.",
+      "knobs": "A composed piece (every track on STEP): open it in the Studio to change the tune, or swap T3 for another bell (FM6/FURIN, PHYS/KALIMBA).",
+      "cover": "thumbs/soft-lantern.svg",
+      "banner": "thumbs/soft-lantern-wide.svg"
+    },
+    {
+      "id": "afterglow-signal",
+      "name": "AFTERGLOW SIGNAL",
+      "file": "afterglow-signal.tsp",
+      "author": "Tessella Studio (composed with the MCP compose tools)",
+      "collection": "Custom Studio",
+      "isCustom": true,
+      "genre": "Cinematic Squelch Dance",
+      "bpm": 95,
+      "scale": "D Minor",
+      "accent": "#58a6ff",
+      "engines": [
+        "FM6",
+        "FM6",
+        "DRUM",
+        "ORACLE"
+      ],
+      "generators": [
+        "STEP",
+        "STEP",
+        "STEP",
+        "STEP"
+      ],
+      "tags": [
+        "fm",
+        "cinematic",
+        "synth-lead",
+        "resonant-filter",
+        "minor",
+        "build",
+        "composed",
+        "song"
+      ],
+      "desc": "An original, moody electronic dance track: bright FM plucks and saw bass build into a tightly sequenced, resonant acid-filter hook and punchy 909 choruses.",
+      "knobs": "T1 is the FM pluck and T4 the squelchy ORACLE acid line; lower FX RETURN for a drier, more direct sound.",
+      "cover": "thumbs/afterglow-signal.svg",
+      "banner": "thumbs/afterglow-signal-wide.svg"
+    },
+    {
+      "id": "still-tide",
+      "name": "STILL TIDE",
+      "file": "still-tide.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Evolving Ambient Drone",
+      "bpm": 72,
+      "scale": "Key D",
+      "accent": "#38bdf8",
+      "engines": [
+        "FM6",
+        "TRIO",
+        "ORACLE",
+        "PHYS"
+      ],
+      "generators": [
+        "CHORD",
+        "AWAKE",
+        "FALL",
+        "MARKOV"
+      ],
+      "tags": [
+        "ambient",
+        "drone",
+        "hour-long",
+        "filter"
+      ],
+      "desc": "A bed that runs for an hour: ORACLE drone with BREATH, GRAVITY, and FALL through the FILTER effect.",
+      "knobs": "Turn KNOB 2 on T1 for breath intensity.",
+      "cover": "thumbs/still-tide.svg",
+      "banner": "thumbs/still-tide-wide.svg"
+    },
+    {
+      "id": "koto-garden",
+      "name": "KOTO GARDEN",
+      "file": "koto-garden.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Japanese Pentatonic",
+      "bpm": 96,
+      "scale": "Hira",
+      "accent": "#f472b6",
+      "engines": [
+        "FM6",
+        "ORACLE",
+        "PHYS",
+        "DRUM"
+      ],
+      "generators": [
+        "QUAD",
+        "FORM",
+        "STEP",
+        "EVOLVE"
+      ],
+      "tags": [
+        "japanese",
+        "koto",
+        "flute",
+        "calm"
+      ],
+      "desc": "FM koto in HIRA on QUAD, ORACLE flute in an evolving FORM, STEP mokugyo with conditions.",
+      "knobs": "Turn SELECT to EVOLVE.",
+      "cover": "thumbs/koto-garden.svg",
+      "banner": "thumbs/koto-garden-wide.svg"
+    },
+    {
+      "id": "low-harbour",
+      "name": "LOW HARBOUR",
+      "file": "low-harbour.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Ambient Dub & 909",
+      "bpm": 65,
+      "scale": "Dub Groove",
+      "accent": "#fb923c",
+      "engines": [
+        "ORACLE",
+        "TRIO",
+        "FM6",
+        "DRUM"
+      ],
+      "generators": [
+        "CHORD",
+        "STEP",
+        "MARKOV",
+        "EUCLID"
+      ],
+      "tags": [
+        "dub",
+        "ambient",
+        "909",
+        "sub-bass"
+      ],
+      "desc": "Slow groove with space: ORACLE chord stabs into drifting echo, sub bass, and 909 one drop.",
+      "knobs": "Turn KNOB 3 on FX for delay time.",
+      "cover": "thumbs/low-harbour.svg",
+      "banner": "thumbs/low-harbour-wide.svg"
+    },
+    {
+      "id": "slow-light",
+      "name": "SLOW LIGHT",
+      "file": "slow-light.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "15-Minute Waves",
+      "bpm": 60,
+      "scale": "Ambient AABA",
+      "accent": "#a78bfa",
+      "engines": [
+        "TRIO",
+        "ORACLE",
+        "FM6",
+        "PHYS"
+      ],
+      "generators": [
+        "CHAIN",
+        "CHORD",
+        "AWAKE",
+        "FORM"
+      ],
+      "tags": [
+        "waves",
+        "choir",
+        "ambient",
+        "chain"
+      ],
+      "desc": "TRIO fifth struck once and held, wind, ORACLE choir and SOFT SWELL changing with the CHAIN's AABA.",
+      "knobs": "Press SEQ to inspect generator parameters.",
+      "cover": "thumbs/slow-light.svg",
+      "banner": "thumbs/slow-light-wide.svg"
+    },
+    {
+      "id": "cedar-rain",
+      "name": "CEDAR RAIN",
+      "file": "cedar-rain.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Plucked Strings & 808",
+      "bpm": 105,
+      "scale": "Kumoi",
+      "accent": "#4ade80",
+      "engines": [
+        "PHYS",
+        "FM6",
+        "ORACLE",
+        "DRUM"
+      ],
+      "generators": [
+        "TURING",
+        "EUCLID",
+        "MARKOV",
+        "STEP"
+      ],
+      "tags": [
+        "plucked",
+        "808",
+        "kumoi",
+        "rhythmic"
+      ],
+      "desc": "Plucked strings in KUMOI: harp on TURING, koto on EUCLID, FM6 flute on MARKOV, 808 hand drums.",
+      "knobs": "Turn KNOB 2 on TURING for mutation probability.",
+      "cover": "thumbs/cedar-rain.svg",
+      "banner": "thumbs/cedar-rain-wide.svg"
+    },
+    {
+      "id": "undertow",
+      "name": "UNDERTOW",
+      "file": "undertow.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Call & Response Melody",
+      "bpm": 84,
+      "scale": "D Minor",
+      "accent": "#22d3ee",
+      "engines": [
+        "ORACLE",
+        "FM6",
+        "TRIO",
+        "PHYS"
+      ],
+      "generators": [
+        "STEP",
+        "ANSWER",
+        "CHORD",
+        "MARKOV"
+      ],
+      "tags": [
+        "melody",
+        "answer",
+        "call-response",
+        "minor"
+      ],
+      "desc": "Call and answer in D minor: a STEP melody as ANSWER's SOURCE, answered on and on; minor chords and sub bass.",
+      "knobs": "Turn SELECT to inspect T2 ANSWER track.",
+      "cover": "thumbs/undertow.svg",
+      "banner": "thumbs/undertow-wide.svg"
+    },
+    {
+      "id": "paper-kites",
+      "name": "PAPER KITES",
+      "file": "paper-kites.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Polymetric Cinema",
+      "bpm": 78,
+      "scale": "11/8 & 13/8",
+      "accent": "#facc15",
+      "engines": [
+        "PHYS",
+        "ORACLE",
+        "TRIO",
+        "FM6"
+      ],
+      "generators": [
+        "POLY",
+        "STEP",
+        "EUCLID",
+        "AWAKE"
+      ],
+      "tags": [
+        "polymetric",
+        "harp",
+        "cinema",
+        "evolving"
+      ],
+      "desc": "Loops of different lengths: harp in 11 eighths and ORACLE keys in 13 meet differently each time round.",
+      "knobs": "Observe playheads on HOME screen.",
+      "cover": "thumbs/paper-kites.svg",
+      "banner": "thumbs/paper-kites-wide.svg"
+    },
+    {
+      "id": "ember-field",
+      "name": "EMBER FIELD",
+      "file": "ember-field.tsp",
+      "author": "Tessella Classic",
+      "collection": "Classic Demo",
+      "isCustom": false,
+      "genre": "Drone & Tanpura Cycle",
+      "bpm": 70,
+      "scale": "20-min Piece",
+      "accent": "#f97316",
+      "engines": [
+        "TRIO",
+        "PHYS",
+        "ORACLE",
+        "FM6"
+      ],
+      "generators": [
+        "CHAIN",
+        "STEP",
+        "FORM",
+        "CHORD"
+      ],
+      "tags": [
+        "tanpura",
+        "drone",
+        "flute",
+        "long-form"
+      ],
+      "desc": "Drone that never moves (CHAIN: OWN), tanpura cycle in STEP, flute whose AABA sections differ.",
+      "knobs": "Turn SELECT to CHAIN.",
+      "cover": "thumbs/ember-field.svg",
+      "banner": "thumbs/ember-field-wide.svg"
+    }
+  ]
+}
