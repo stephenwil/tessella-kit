@@ -63,6 +63,10 @@ A track's `params` set any of them by name, as a number or a value name: `{ "VOI
 To design a sound by ear, with every operator and envelope, use the
 [Sound Editor](https://stephenwil.github.io/tessella-showcase/editor/). It also imports Yamaha DX7 `.syx` banks.
 
+For how the five engines work under the hood — signal flow, voice budget, parameter tables and how to add a new engine
+in C — see [docs/SOUND_ENGINES.md](docs/SOUND_ENGINES.md) and the
+[Sound Engines Infographic](docs/sound_engines_infographic.html) ([PNG](docs/sound_engines_infographic.png)).
+
 ## Use it from an AI agent (MCP)
 
 ```json
@@ -102,6 +106,7 @@ parameters, patterns, songs and slots.
 | `lib/share.js` | share links: a whole song packed into a URL (`#song=…`), for Node and browsers |
 | `lib/tessella_thumbnail.mjs` | a song's cover (SVG) drawn from its music: `node lib/tessella_thumbnail.mjs song.tsp --out cover.svg` |
 | `mcp/tessella_mcp_server.mjs` | the MCP server |
+| `docs/` | song spec, MCP tool list, engine exports, sound engines technical guide and infographic |
 | `songs/` | IRON COMET, SOFT LANTERN and AFTERGLOW SIGNAL as song files |
 | `tunes/` | the eleven showcase tunes as `.tsp` files, their catalog (`tunes.json`) and covers |
 | `engine/` | the sound engine (`melodee.wasm`) and its complete source code |

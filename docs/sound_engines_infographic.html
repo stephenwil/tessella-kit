@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessella's sound engines</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #171a23; --line: #2a2f3d; --ink: #e8eaf0; --dim: #9aa1b2;
+    --fm6: #ff7a45; --oracle: #b48cff; --trio: #3ddc97; --phys: #4cc3ff; --drum: #ffd23f;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f6f3; --panel: #ffffff; --line: #d9dbe2; --ink: #1b1e27; --dim: #5d6475;
+            --fm6: #d9541a; --oracle: #7b4fd6; --trio: #12a26a; --phys: #1683c2; --drum: #b38a00; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 40px 0 12px; }
+  .lede { color: var(--dim); margin: 0 0 8px; max-width: 760px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--ink); font-family: system-ui, sans-serif; }
+  .dimt { fill: var(--dim) !important; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 12px; padding: 16px 16px 14px; }
+  .card h3 { margin: 0; font-size: 20px; color: var(--c); letter-spacing: 0.04em; }
+  .card .kind { color: var(--dim); font-size: 13px; margin: 2px 0 10px; }
+  .card p { margin: 8px 0; font-size: 14px; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 12px; color: var(--dim); }
+  .stat b { color: var(--ink); }
+  .knobs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 10px; }
+  .knob { text-align: center; font-size: 10px; color: var(--dim); letter-spacing: 0.02em; }
+  .knob i { display: block; width: 22px; height: 22px; margin: 0 auto 3px; border-radius: 50%; border: 2px solid var(--c);
+            background: conic-gradient(var(--c) 0 var(--a, 40%), transparent 0); opacity: .9; }
+  .knob.home { color: var(--ink); font-weight: 600; }
+  .origin { font-size: 12px; color: var(--dim); margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+  td.e { font-weight: 700; }
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px 46px; position: relative; font-size: 13.5px; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; left: 12px; top: 11px; width: 24px; height: 24px;
+                  border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 700; text-align: center; line-height: 24px; font-size: 13px; }
+  .step b { display: block; margin-bottom: 2px; }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--line) 55%, transparent); padding: 1px 4px; border-radius: 4px; }
+  .foot { color: var(--dim); font-size: 12.5px; margin-top: 36px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 5px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tessella's sound engines</h1>
+  <p class="lede">Each of the four tracks picks one <b>engine</b> and one of its presets. The sequencer decides <i>which</i> notes play and when; the engine decides <i>what they sound like</i>. Five engines, 99 factory presets, one shared contract.</p>
+
+  <h2>Where the engine sits: from a note to your speakers</h2>
+  <div class="panel">
+    <svg viewBox="0 0 1080 300" role="img" aria-label="Signal flow: note sources, voice allocation, engine, track mix, send effects, master output">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        <linearGradient id="eng" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--fm6)"/><stop offset=".25" stop-color="var(--oracle)"/><stop offset=".5" stop-color="var(--trio)"/>
+          <stop offset=".75" stop-color="var(--phys)"/><stop offset="1" stop-color="var(--drum)"/>
+        </linearGradient>
+      </defs>
+      <g style="color: var(--dim)" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)">
+        <path d="M150 110 H198"/><path d="M350 110 H398"/><path d="M590 110 H638"/><path d="M790 110 H838"/>
+        <path d="M715 150 V205 H748"/><path d="M922 205 H945 V150"/>
+      </g>
+      <g stroke="var(--line)" stroke-width="1.5" fill="var(--panel)">
+        <rect x="10" y="60" width="140" height="100" rx="10"/>
+        <rect x="200" y="60" width="150" height="100" rx="10"/>
+        <rect x="640" y="60" width="150" height="100" rx="10"/>
+        <rect x="750" y="180" width="172" height="56" rx="10"/>
+        <rect x="840" y="60" width="230" height="100" rx="10"/>
+      </g>
+      <rect x="400" y="40" width="190" height="140" rx="12" fill="none" stroke="url(#eng)" stroke-width="4"/>
+      <text x="80" y="92" text-anchor="middle" font-weight="700">Notes</text>
+      <text x="80" y="114" text-anchor="middle" font-size="12" class="dimt">sequencer · generators</text>
+      <text x="80" y="130" text-anchor="middle" font-size="12" class="dimt">MIDI · keys</text>
+      <text x="275" y="92" text-anchor="middle" font-weight="700">Voices</text>
+      <text x="275" y="114" text-anchor="middle" font-size="12" class="dimt">POLY · MONO · LEG · UNI</text>
+      <text x="275" y="130" text-anchor="middle" font-size="12" class="dimt">ADSR · LFO · glide</text>
+      <text x="275" y="146" text-anchor="middle" font-size="12" class="dimt">shared budget: 16</text>
+      <text x="495" y="78" text-anchor="middle" font-weight="800" font-size="17">ENGINE</text>
+      <text x="495" y="102" text-anchor="middle" font-size="12.5"><tspan fill="var(--fm6)">FM6</tspan> · <tspan fill="var(--oracle)">ORACLE</tspan> · <tspan fill="var(--trio)">TRIO</tspan></text>
+      <text x="495" y="120" text-anchor="middle" font-size="12.5"><tspan fill="var(--phys)">PHYS</tspan> · <tspan fill="var(--drum)">DRUM</tspan></text>
+      <text x="495" y="146" text-anchor="middle" font-size="12" class="dimt">note_on() once per note</text>
+      <text x="495" y="162" text-anchor="middle" font-size="12" class="dimt">render() fills the samples</text>
+      <text x="715" y="92" text-anchor="middle" font-weight="700">Track</text>
+      <text x="715" y="114" text-anchor="middle" font-size="12" class="dimt">insert FX · LEVEL</text>
+      <text x="715" y="130" text-anchor="middle" font-size="12" class="dimt">PAN · spread</text>
+      <text x="715" y="146" text-anchor="middle" font-size="12" class="dimt">FX SEND 1 · 2 · 3</text>
+      <text x="836" y="203" text-anchor="middle" font-weight="700" font-size="13">Send FX ×3</text>
+      <text x="836" y="222" text-anchor="middle" font-size="11" class="dimt">REVERB · ECHO · CHORUS …</text>
+      <text x="955" y="92" text-anchor="middle" font-weight="700">Master → out</text>
+      <text x="955" y="114" text-anchor="middle" font-size="12" class="dimt">4 tracks + FX RETURN</text>
+      <text x="955" y="130" text-anchor="middle" font-size="12" class="dimt">DC filter · limiter · soft clip</text>
+      <text x="955" y="146" text-anchor="middle" font-size="12" class="dimt">44.1 kHz stereo</text>
+      <text x="10" y="280" font-size="12.5" class="dimt">Audio at 44,100 samples a second · modulation (envelopes, LFOs, the mod matrix) once every 32 samples, about 0.73 ms</text>
+    </svg>
+  </div>
+
+  <h2>The five engines</h2>
+  <div class="grid">
+    <section class="card" style="--c: var(--fm6)">
+      <h3>FM6</h3>
+      <div class="kind">6-operator FM · DX7-compatible</div>
+      <svg viewBox="0 0 300 92" aria-label="Operators: modulators feeding carriers">
+        <g fill="none" stroke="var(--fm6)" stroke-width="2">
+          <circle cx="40" cy="22" r="14"/><circle cx="40" cy="68" r="14"/><circle cx="120" cy="22" r="14"/><circle cx="120" cy="68" r="14"/>
+          <circle cx="200" cy="22" r="14"/><circle cx="200" cy="68" r="14" fill="var(--fm6)" fill-opacity=".25"/>
+          <path d="M40 36 V54 M120 36 V54 M200 36 V54 M54 68 H106 M134 68 H186"/>
+          <path d="M214 68 H258" marker-end="url(#ar)" style="color: var(--fm6)"/>
+          <path d="M210 12 q14 -10 4 10" />
+        </g>
+        <g font-size="10" text-anchor="middle"><text x="40" y="26">6</text><text x="40" y="72">5</text><text x="120" y="26">4</text><text x="120" y="72">3</text><text x="200" y="26">2</text><text x="200" y="72">1</text></g>
+        <text x="270" y="72" font-size="11" class="dimt">out</text>
+        <text x="228" y="14" font-size="10" class="dimt">feedback</text>
+      </svg>
+      <p>A <b>modulator</b> wobbles a <b>carrier</b>'s pitch so fast you hear new overtones. More modulator level = brighter, more metallic. 32 wiring diagrams (<i>algorithms</i>).</p>
+      <div class="stats"><span class="stat"><b>40</b> presets</span><span class="stat"><b>16</b> voices</span><span class="stat">own envelopes</span><span class="stat">imports DX7 .syx</span></div>
+      <div class="knobs">
+        <div class="knob"><i style="--a:30%"></i>ALG</div><div class="knob"><i style="--a:45%"></i>FB</div><div class="knob home"><i style="--a:60%"></i>MLVL</div><div class="knob home"><i style="--a:35%"></i>MRAT</div>
+        <div class="knob home"><i style="--a:50%"></i>MEG</div><div class="knob"><i style="--a:40%"></i>VMOD</div><div class="knob home"><i style="--a:25%"></i>DTUN</div><div class="knob"><i style="--a:55%"></i>AEG</div>
+      </div>
+      <div class="origin">Dexed (Pascal Gauthier) on Google's MSFA, restated in C · modes MODERN, MARK I, OPL · patches by Felucca and Melodee</div>
+    </section>
+
+    <section class="card" style="--c: var(--oracle)">
+      <h3>ORACLE</h3>
+      <div class="kind">Subtractive analog · after the Prophet-5</div>
+      <svg viewBox="0 0 300 100" aria-label="Two oscillators and noise into a mixer, ladder filter, amp; Poly-Mod loop">
+        <g fill="none" stroke="var(--oracle)" stroke-width="2">
+          <rect x="6" y="8" width="54" height="22" rx="5"/><rect x="6" y="38" width="54" height="22" rx="5"/><rect x="6" y="66" width="54" height="20" rx="5"/>
+          <rect x="88" y="30" width="44" height="34" rx="5"/><rect x="160" y="26" width="70" height="42" rx="6" fill="var(--oracle)" fill-opacity=".22"/><rect x="250" y="34" width="40" height="26" rx="5"/>
+          <path d="M60 19 L88 40 M60 49 H88 M60 76 L88 56 M132 47 H160 M230 47 H250"/>
+          <path d="M33 38 V30" stroke-dasharray="3 3"/>
+          <path d="M195 68 V95 H2 V19 H6" stroke-dasharray="4 3"/>
+        </g>
+        <g font-size="10" text-anchor="middle"><text x="33" y="23">OSC A</text><text x="33" y="53">OSC B</text><text x="33" y="80">noise</text><text x="110" y="51">mix</text><text x="195" y="44">ladder</text><text x="195" y="57">4-pole</text><text x="270" y="51">amp</text></g>
+        <text x="110" y="91" font-size="9.5" class="dimt">POLY-MOD</text>
+      </svg>
+      <p>Rich waves carved by a resonant <b>low-pass filter</b>. Poly-Mod lets the filter envelope and OSC B bend A's pitch, width and the cutoff: growls, bells, sweeps.</p>
+      <div class="stats"><span class="stat"><b>24</b> presets</span><span class="stat">up to <b>8</b> voices</span><span class="stat">VINTAGE drift</span><span class="stat">hard sync</span></div>
+      <div class="knobs">
+        <div class="knob home"><i style="--a:65%"></i>CUT</div><div class="knob home"><i style="--a:40%"></i>RES</div><div class="knob"><i style="--a:50%"></i>TUNE A</div><div class="knob home"><i style="--a:50%"></i>TUNE B</div>
+        <div class="knob"><i style="--a:45%"></i>PW A</div><div class="knob"><i style="--a:45%"></i>PW B</div><div class="knob"><i style="--a:70%"></i>LVL A</div><div class="knob home"><i style="--a:55%"></i>LVL B</div>
+      </div>
+      <div class="origin">Melodee 1.4's Prophet engine, back under its own name with its own sounds · filter LATE or EARLY</div>
+    </section>
+
+    <section class="card" style="--c: var(--trio)">
+      <h3>TRIO</h3>
+      <div class="kind">8-bit chip voice · three oscillators</div>
+      <svg viewBox="0 0 300 92" aria-label="Triangle, saw and pulse waves with ring and sync, into a multimode filter">
+        <g fill="none" stroke="var(--trio)" stroke-width="2">
+          <path d="M8 22 l10 -12 l10 12 l10 -12 l10 12 l10 -12"/>
+          <path d="M8 52 l20 -14 v14 l20 -14 v14 l20 -14 v14"/>
+          <path d="M8 84 v-12 h14 v12 h14 v-12 h14 v12 h14"/>
+          <path d="M80 16 H120 M80 46 H120 M80 78 H120"/>
+          <rect x="196" y="28" width="62" height="38" rx="6" fill="var(--trio)" fill-opacity=".2"/>
+          <path d="M120 16 L196 40 M120 46 H196 M120 78 L196 56 M258 47 H292"/>
+        </g>
+        <g font-size="10"><text x="84" y="11" class="dimt">osc 1</text><text x="84" y="41" class="dimt">osc 2</text><text x="84" y="73" class="dimt">osc 3</text>
+          <text x="124" y="31" font-size="9.5">RING</text><text x="124" y="65" font-size="9.5">SYNC</text></g>
+        <text x="227" y="45" font-size="10" text-anchor="middle">LP BP</text><text x="227" y="58" font-size="10" text-anchor="middle">HP notch</text>
+      </svg>
+      <p>Triangle, saw, pulse, noise and the chips' <b>combined</b> waves. RING gives metallic tones, SYNC the tearing lead; 16 WAVE sets pick the mix.</p>
+      <div class="stats"><span class="stat"><b>16</b> presets</span><span class="stat"><b>8</b> voices</span><span class="stat">polyBLEP anti-alias</span><span class="stat">12 dB filter</span></div>
+      <div class="knobs">
+        <div class="knob"><i style="--a:20%"></i>WAVE</div><div class="knob home"><i style="--a:50%"></i>INT2</div><div class="knob"><i style="--a:30%"></i>INT3</div><div class="knob"><i style="--a:15%"></i>DTN</div>
+        <div class="knob"><i style="--a:10%"></i>MODE</div><div class="knob home"><i style="--a:63%"></i>CUT</div><div class="knob home"><i style="--a:31%"></i>RES</div><div class="knob home"><i style="--a:50%"></i>PW</div>
+      </div>
+      <div class="origin">Melodee's own design, in the style of early home-computer sound chips</div>
+    </section>
+
+    <section class="card" style="--c: var(--phys)">
+      <h3>PHYS</h3>
+      <div class="kind">Physical modelling · struck, plucked, bowed</div>
+      <svg viewBox="0 0 300 92" aria-label="Four models: modal bar, string, membrane, sympathetic strings">
+        <g fill="none" stroke="var(--phys)" stroke-width="2">
+          <rect x="8" y="34" width="58" height="12" rx="3"/><path d="M37 14 v14" marker-end="url(#ar)" style="color: var(--phys)"/>
+          <path d="M84 40 H146"/><path d="M84 40 Q112 22 146 40" stroke-dasharray="3 3"/><circle cx="96" cy="40" r="3" fill="var(--phys)"/>
+          <ellipse cx="190" cy="40" rx="26" ry="11"/><ellipse cx="190" cy="40" rx="13" ry="5" stroke-dasharray="3 3"/>
+          <path d="M236 30 H292 M236 40 H292 M236 50 H292" stroke-width="1.2"/><path d="M236 40 H292" stroke-width="2.6"/>
+        </g>
+        <g font-size="10" text-anchor="middle"><text x="37" y="66">MODAL</text><text x="115" y="66">STRNG</text><text x="190" y="66">MEMB</text><text x="264" y="66">SYMP</text></g>
+        <g font-size="9.5" text-anchor="middle" class="dimt"><text x="37" y="80" class="dimt">bells, bars</text><text x="115" y="80" class="dimt">plucked string</text><text x="190" y="80" class="dimt">drum head</text><text x="264" y="80" class="dimt">sitar, harp</text></g>
+      </svg>
+      <p>No oscillators: it simulates an <b>object</b> being hit, plucked or bowed, and lets it ring. BOW keeps it sounding; EXC lets you hear the mallet or pick.</p>
+      <div class="stats"><span class="stat"><b>17</b> presets</span><span class="stat"><b>3</b> voices (costly)</span><span class="stat">4 models</span></div>
+      <div class="knobs">
+        <div class="knob"><i style="--a:25%"></i>MODEL</div><div class="knob home"><i style="--a:50%"></i>STRC</div><div class="knob home"><i style="--a:63%"></i>BRIT</div><div class="knob home"><i style="--a:63%"></i>DAMP</div>
+        <div class="knob home"><i style="--a:16%"></i>POS</div><div class="knob"><i style="--a:71%"></i>ACC</div><div class="knob"><i style="--a:0%"></i>BOW</div><div class="knob"><i style="--a:0%"></i>EXC</div>
+      </div>
+      <div class="origin">DaisySP (Electrosmith, Emilie Gillet) and Mutable Instruments Rings, ported to fixed point (MIT)</div>
+    </section>
+
+    <section class="card" style="--c: var(--drum)">
+      <h3>DRUM</h3>
+      <div class="kind">Circuit-modelled drum machine · 8 lanes</div>
+      <svg viewBox="0 0 300 92" aria-label="Eight drum lanes">
+        <g font-size="10.5" text-anchor="middle">
+          <g fill="var(--drum)" fill-opacity=".18" stroke="var(--drum)" stroke-width="1.6">
+            <rect x="4" y="10" width="68" height="30" rx="6"/><rect x="78" y="10" width="68" height="30" rx="6"/><rect x="152" y="10" width="68" height="30" rx="6"/><rect x="226" y="10" width="68" height="30" rx="6"/>
+            <rect x="4" y="50" width="68" height="30" rx="6"/><rect x="78" y="50" width="68" height="30" rx="6"/><rect x="152" y="50" width="68" height="30" rx="6"/><rect x="226" y="50" width="68" height="30" rx="6"/>
+          </g>
+          <text x="38" y="29">K kick</text><text x="112" y="29">S snare</text><text x="186" y="29">CP clap</text><text x="260" y="29">CH hat</text>
+          <text x="38" y="69">OH open</text><text x="112" y="69">T tom</text><text x="186" y="69">RIM</text><text x="260" y="69">BELL</text>
+        </g>
+        <path d="M260 40 V50" stroke="var(--drum)" stroke-width="2" stroke-dasharray="2 2"/>
+      </svg>
+      <p>Each drum is a model of an analog <b>circuit</b>, not a recording. A new hit retriggers its lane; the closed hat <b>chokes</b> the open hat.</p>
+      <div class="stats"><span class="stat"><b>808 KIT</b></span><span class="stat"><b>909 KIT</b></span><span class="stat">one-shot hits</span><span class="stat">GM note map</span></div>
+      <div class="knobs">
+        <div class="knob"><i style="--a:0%"></i>KIT</div><div class="knob home"><i style="--a:50%"></i>TUNE</div><div class="knob home"><i style="--a:50%"></i>TONE</div><div class="knob home"><i style="--a:50%"></i>DECY</div>
+        <div class="knob home"><i style="--a:50%"></i>SNAP</div><div class="knob"><i style="--a:79%"></i>ACC</div><div class="knob"><i style="--a:0%"></i>KICK</div><div class="knob"><i style="--a:0%"></i>DRV</div>
+      </div>
+      <div class="origin">808 after Werner et al. (DAFx-14, ICMC-SMC 2014) and the service notes · 909 from 9W9</div>
+    </section>
+
+    <section class="card" style="--c: var(--dim)">
+      <h3 style="color: var(--ink)">Reading the cards</h3>
+      <div class="kind">What the knob rows mean</div>
+      <p>Every engine has exactly <b>8 EDIT controls</b> (two pages of four). The <b>bold</b> ones are on the four HOME knobs. The rings show each control's default.</p>
+      <p>Around every engine sits the same track layer: ADSR, LFO, voice mode, glide, level, pan and three effect sends.</p>
+      <div class="legend">
+        <span style="--c: var(--fm6)">FM6</span><span style="--c: var(--oracle)">ORACLE</span><span style="--c: var(--trio)">TRIO</span><span style="--c: var(--phys)">PHYS</span><span style="--c: var(--drum)">DRUM</span>
+      </div>
+    </section>
+  </div>
+
+  <h2>Shared voices: 16 units for the whole song</h2>
+  <div class="panel">
+    <svg viewBox="0 0 1080 120" role="img" aria-label="Voice budget: FM6 voice costs 1 unit, most engines 2, single-core ORACLE 3">
+      <g font-size="12.5">
+        <text x="0" y="22" font-weight="700">What one voice costs</text>
+        <rect x="200" y="8" width="40" height="20" rx="4" fill="var(--fm6)"/><text x="250" y="23">FM6 · 1 unit</text>
+        <rect x="380" y="8" width="40" height="20" rx="4" fill="var(--trio)"/><rect x="424" y="8" width="40" height="20" rx="4" fill="var(--trio)"/><text x="474" y="23">TRIO, PHYS, DRUM … · 2 units</text>
+        <rect x="700" y="8" width="40" height="20" rx="4" fill="var(--oracle)"/><rect x="744" y="8" width="40" height="20" rx="4" fill="var(--oracle)"/><rect x="788" y="8" width="40" height="20" rx="4" fill="var(--oracle)"/><text x="838" y="23">ORACLE (one core) · 3</text>
+      </g>
+      <g id="budget">
+        <rect x="0" y="50" width="1080" height="34" rx="8" fill="none" stroke="var(--line)"/>
+      </g>
+      <text x="0" y="110" font-size="12" class="dimt">Example: 6 FM6 notes + 3 TRIO notes + 2 DRUM hits = 6 + 6 + 4 = 16. One more note steals the oldest released voice, which fades out over one block, so there's no click.</text>
+    </svg>
+  </div>
+
+  <h2>The same knob, five meanings</h2>
+  <div class="panel">
+    <table>
+      <tr><th>Track control</th><th style="color:var(--fm6)">FM6</th><th style="color:var(--oracle)">ORACLE</th><th style="color:var(--trio)">TRIO</th><th style="color:var(--phys)">PHYS</th><th style="color:var(--drum)">DRUM</th></tr>
+      <tr><td class="e">ENV / LFO → FILTER</td><td>modulator level (brightness)</td><td>cutoff</td><td>CUT</td><td>BRIT</td><td>—</td></tr>
+      <tr><td class="e">ENV / LFO → SHAPE</td><td>feedback</td><td>both pulse widths</td><td>pulse width</td><td>—</td><td>—</td></tr>
+      <tr><td class="e">Loudness envelope</td><td>its own operator envelopes</td><td>its own amp envelope</td><td>track ADSR</td><td>track ADSR on the ring-out</td><td>each hit's own decay</td></tr>
+    </table>
+  </div>
+
+  <h2>Inside: every engine is one C file and one table</h2>
+  <div class="panel">
+    <svg viewBox="0 0 1080 250" role="img" aria-label="The engine_t contract: required and optional fields, and what uses them">
+      <rect x="380" y="16" width="320" height="218" rx="12" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <text x="540" y="42" text-anchor="middle" font-weight="800" font-size="15">engine_t ENG_MINE</text>
+      <g font-family="ui-monospace, Menlo, monospace" font-size="12.5">
+        <text x="400" y="70">name, page_title[2]</text>
+        <text x="400" y="90">edit[8]          8 controls</text>
+        <text x="400" y="110">presets, npresets</text>
+        <text x="400" y="130">knob[4]          HOME knobs</text>
+        <text x="400" y="154" font-weight="700">note_on(track, voice)</text>
+        <text x="400" y="174" font-weight="700">render(…, out, n, mod)</text>
+        <text x="400" y="200" class="dimt">optional: poly, units, ownenv,</text>
+        <text x="400" y="218" class="dimt">done, block, post, alloc, keys …</text>
+      </g>
+      <g style="color: var(--dim)" stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+        <path d="M250 50 H376"/><path d="M250 112 H376"/><path d="M250 174 H376"/>
+        <path d="M704 70 H826"/><path d="M704 130 H826"/><path d="M704 190 H826"/>
+      </g>
+      <g font-size="13">
+        <text x="0" y="46" font-weight="700">Sequencer, MIDI, keys</text><text x="0" y="62" class="dimt" font-size="12">call note_on for each note</text>
+        <text x="0" y="108" font-weight="700">Voice allocation</text><text x="0" y="124" class="dimt" font-size="12">budget, modes, glide, ADSR, LFO</text>
+        <text x="0" y="170" font-weight="700">Audio callback</text><text x="0" y="186" class="dimt" font-size="12">render: samples, every block</text>
+        <text x="830" y="66" font-weight="700">Panel and HOME knobs</text><text x="830" y="82" class="dimt" font-size="12">read edit[] and knob[]</text>
+        <text x="830" y="126" font-weight="700">Presets, projects (.tsp)</text><text x="830" y="142" class="dimt" font-size="12">store the engine's number</text>
+        <text x="830" y="186" font-weight="700">Sound Editor, MCP, CLI</text><text x="830" y="202" class="dimt" font-size="12">list it automatically</text>
+      </g>
+    </svg>
+  </div>
+
+  <h2>Adding your own engine</h2>
+  <div class="steps">
+    <div class="step"><b>Write <code>eng_mine.c</code></b><code>note_on</code>, <code>render</code>, a preset table and <code>ENG_MINE</code>. No 64-bit division (the device can't).</div>
+    <div class="step"><b>Include it</b>in <code>engines.c</code>, beside the other five.</div>
+    <div class="step"><b>Append a number</b>at the end of <code>ENGINES[]</code> (22 today), raise <code>NENGINES</code>. Never reorder: songs store these numbers.</div>
+    <div class="step"><b>Show it</b>add it to <code>ENGINE_ORDER</code>; update <code>NENG_SHOWN</code> and <code>ENG_BUILT</code>.</div>
+    <div class="step"><b>Give it memory</b>if a track needs state beyond the voice: a case in <code>eng_state_size</code>.</div>
+    <div class="step"><b>Make it speak</b>new labels in <code>words.tsv</code> for the screen reader; help text for each control.</div>
+    <div class="step"><b>Test, measure, build</b>golden renders, CPU budget, then <code>web/sim/build.sh</code>. It appears in the Studio, editor, CLI and MCP.</div>
+    <div class="step"><b>Publish the source</b>the engine is GPL-3.0: a public build ships its source (the publish scripts do).</div>
+  </div>
+
+  <p class="foot">Tessella · from the engine source (<code>firmware/src/eng_*.c</code>, <code>engines.c</code>, <code>voice.c</code>, <code>mix.c</code>) · details in <code>docs/SOUND_ENGINES.md</code></p>
+</main>
+<script>
+  // the budget bar: 6 FM6 voices (1 unit), 3 TRIO (2), 2 DRUM (2) = 16 units
+  const g = document.getElementById("budget"), ns = "http://www.w3.org/2000/svg";
+  const parts = [["--fm6", 1, 6, "FM6"], ["--trio", 2, 3, "TRIO"], ["--drum", 2, 2, "DRUM"]];
+  let x = 4; const u = (1080 - 8) / 16;
+  for (const [c, cost, n, label] of parts) for (let i = 0; i < n; i++) {
+    const r = document.createElementNS(ns, "rect");
+    Object.entries({ x: x + 2, y: 54, width: u * cost - 4, height: 26, rx: 5, fill: `var(${c})` }).forEach(([k, v]) => r.setAttribute(k, v));
+    const t = document.createElementNS(ns, "title"); t.textContent = `${label} voice: ${cost} unit${cost > 1 ? "s" : ""}`; r.appendChild(t);
+    g.appendChild(r); x += u * cost;
+  }
+</script>
+</body>
+</html>
