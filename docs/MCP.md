@@ -29,14 +29,15 @@ That loads `still-tide`, renders a 1.5 s WAV and a stems ZIP, saves a `.tsp`, an
 silent. Requests run one at a time in the order they arrive (there is one engine), so each call sees the result of
 the one before.
 
-## Tools (15)
+## Tools (16)
 
 | Tool | Purpose |
 | --- | --- |
 | `list_tunes` | List all curated `.tsp` tune carts from `tunes/tunes.json` with genre, BPM, scale, engines, generators, and byte size. |
 | `load_tune` | Load a `.tsp` tune by catalog ID (e.g. `still-tide`) or file path into Slot A–D (`0..3`) and optionally start playback. |
 | `save_tune` | Export any loaded slot (`0..3`) to a portable `.tsp` file on disk. |
-| `compose_song` | **Write a whole song** from a SONG SPEC ([SONG_SPEC.md](SONG_SPEC.md)): name, tempo, up to 4 tracks (sound `ENGINE/PRESET`, parameters by name, pattern banks A–H in step notation) and SONG rows. Starts a new project, returns a share link; then `render_wav`, `render_stems_zip`, `save_tune` work on it. |
+| `compose_song` | **Write a whole song** from a SONG SPEC ([SONG_SPEC.md](SONG_SPEC.md)): name, tempo, globals, up to 4 tracks (sound `ENGINE/PRESET`, `root`/`scale`/`quantize`, `generator` mode & settings like `{ mode: "TURING", length: 16, prob: 25 }`, parameters by name, pattern banks A–H in step notation) and SONG rows. Starts a new project, returns a share link; then `render_wav`, `render_stems_zip`, `save_tune` work on it. |
+| `describe_song` | **Read a song back into an editable SONG SPEC**: omit `tune` and `slot` for the live playing song (unsaved edits included), or pass a catalog `tune` ID / `.tsp` path or `slot` (`0..3`) without disturbing playback. Edit the returned spec and pass it back to `compose_song`. |
 | `list_sounds` | Every engine and its presets, as `ENGINE/PRESET` names for `compose_song`. |
 | `find_params` | Search the central parameters by name: track or global, range, default, value names. |
 | `set_params` | Set parameters by name on a track, e.g. `{ "VOICE MODE": "MONO", "GLIDE": 10 }`. |
@@ -54,8 +55,12 @@ the one before.
 - `tessella://tunes` — JSON catalog of all curated `.tsp` tune carts.
 - `tessella://state` — Live WebAssembly engine state snapshot.
 
-## Writing songs
+## Writing & remixing songs
 
 `compose_song` takes a SONG SPEC: see [SONG_SPEC.md](SONG_SPEC.md), and the song files in [`songs/`](../songs/).
 A good request names a mood, a key or tempo and a length; the agent can call `list_sounds` and `find_params` to
-choose sounds, `render_wav` to check the levels, and `share_link` to give you a link that plays the result.
+choose sounds, mix `STEP` patterns with generative tracks (`TURING`, `MARKOV`, `EUCLID`, `ATLAS`, `CHORD`, …),
+`render_wav` to check the levels, and `share_link` to give you a link that plays the result.
+
+To remix an existing tune (or refine the live song), call `describe_song` to get its editable SONG SPEC, tweak any
+track, generator setting, pattern or tempo, and send it back to `compose_song`.

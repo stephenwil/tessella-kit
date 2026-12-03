@@ -53,12 +53,14 @@ node bin/compose_song.mjs first_light.mjs --tsp first-light.tsp --wav first-ligh
 Each of the four tracks plays one sound: an **engine** and one of its **presets**, then shaped with parameters.
 
 ```bash
-node bin/compose_song.mjs --sounds            # every ENGINE/PRESET (FM6, ORACLE, TRIO, PHYS, DRUM)
-node bin/compose_song.mjs --params            # every parameter: name, track or global, default, range
-node bin/compose_song.mjs --params FILTER     # only those named ...FILTER...
+node bin/compose_song.mjs --sounds                        # every ENGINE/PRESET (FM6, ORACLE, TRIO, PHYS, DRUM)
+node bin/compose_song.mjs --params                        # every parameter: name, track or global, default, range
+node bin/compose_song.mjs --params FILTER                 # only those named ...FILTER...
+node bin/compose_song.mjs --describe tunes/cedar-rain.tsp # read any .tsp back into an editable SONG SPEC
 ```
 
 A track's `params` set any of them by name, as a number or a value name: `{ "VOICE MODE": "LEG", "GLIDE": 6 }`.
+You can also mix step-sequenced tracks with Tessella's generative engines (`generator: { mode: "TURING", length: 16, prob: 20 }`, `MARKOV`, `EUCLID`, `ATLAS`, `CHORD`, …) using `root`, `scale`, and `div`.
 
 To design a sound by ear, with every operator and envelope, use the
 [Sound Editor](https://stephenwil.github.io/tessella-showcase/editor/). It also imports Yamaha DX7 `.syx` banks.
@@ -73,8 +75,8 @@ in C — see [docs/SOUND_ENGINES.md](docs/SOUND_ENGINES.md) and the
 { "mcpServers": { "tessella": { "command": "node", "args": ["/ABS/PATH/TO/tessella-kit/mcp/tessella_mcp_server.mjs"] } } }
 ```
 
-Then ask for a song: *"write a 60-second calm piece in F major on Tessella and give me the link"*.
-[docs/MCP.md](docs/MCP.md) lists the 15 tools: `compose_song`, `list_sounds`, `find_params`, `set_params`,
+Then ask for a song: *"write a 60-second calm piece in F major on Tessella and give me the link"*, or *"describe cedar-rain and remix it at 92 BPM"*.
+[docs/MCP.md](docs/MCP.md) lists the 16 tools: `compose_song`, `describe_song`, `list_sounds`, `find_params`, `set_params`,
 `render_wav`, `render_stems_zip`, `share_link`, and more. Check it with `node mcp/tessella_mcp_server.mjs --self-test`.
 
 ## Use it from your own code
@@ -101,8 +103,8 @@ parameters, patterns, songs and slots.
 
 | Path | What |
 | --- | --- |
-| `bin/compose_song.mjs` | build a song file, then save, render and link it; list sounds and parameters |
-| `lib/tessella_compose.mjs` | the compose library: SONG SPEC, step notation, sounds and parameters by name |
+| `bin/compose_song.mjs` | build a song file, save/render/link it; `--describe` any `.tsp` back into a song file; list sounds and parameters |
+| `lib/tessella_compose.mjs` | the compose library: SONG SPEC (steps & generators), `describe()` / `describeTsp()`, sounds and parameters by name |
 | `lib/share.js` | share links: a whole song packed into a URL (`#song=…`), for Node and browsers |
 | `lib/tessella_thumbnail.mjs` | a song's cover (SVG) drawn from its music: `node lib/tessella_thumbnail.mjs song.tsp --out cover.svg` |
 | `mcp/tessella_mcp_server.mjs` | the MCP server |

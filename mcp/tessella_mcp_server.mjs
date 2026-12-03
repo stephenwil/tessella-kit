@@ -21,7 +21,7 @@ import os from "node:os";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { songLink, tspName } from "../lib/share.js";
-import { Composer } from "../lib/tessella_compose.mjs";
+import { Composer, describeTsp } from "../lib/tessella_compose.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -240,14 +240,15 @@ function analyzeAudio(left, right, sampleRate = SAMPLE_RATE) {
 export class TessellaRuntime {
   constructor() {
     this.ex = null;
+    this.wasmBytes = null;
     this.masterVolume = 900;
     this.loadedSlotNames = ["STILL TIDE", "KOTO GARDEN", "", ""];
   }
 
   async ensureBooted() {
     if (this.ex) return;
-    const wasmBytes = fs.readFileSync(WASM_PATH);
-    const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+    this.wasmBytes = fs.readFileSync(WASM_PATH);
+    const { instance } = await WebAssembly.instantiate(this.wasmBytes, {});
     this.ex = instance.exports;
     this.ex._initialize();
     this.ex.web_nor_erase();
@@ -449,6 +450,37 @@ export class TessellaRuntime {
     if (play) { c.play(); this.stepBlocks(4); }
     report.playing = !!this.ex.web_playing();
     return report;
+  }
+
+  // Reverse-engineer the live song, a saved slot (0..3), or any catalog tune / .tsp file into an editable SONG SPEC
+  // (runs on a scratch engine instance so live playback and slots are untouched).
+  async describeSong({ tune, slot, include_defaults = false } = {}) {
+    await this.ensureBooted();
+    let bytes, source;
+    if (tune !== undefined && tune !== null && String(tune).trim() !== "") {
+      const { filePath, label } = this.resolveTunePath(String(tune));
+      bytes = new Uint8Array(fs.readFileSync(filePath));
+      source = `tune:${label}`;
+    } else if (slot !== undefined && slot !== null) {
+      const slotIdx = Math.max(0, Math.min(3, slot | 0));
+      const len = this.ex.web_slot_get(slotIdx) >>> 0;
+      if (!len) throw new Error(`Slot ${"ABCD"[slotIdx]} is empty.`);
+      bytes = new Uint8Array(this.ex.memory.buffer, this.ex.web_slot_buf(), len).slice();
+      source = `slot:${"ABCD"[slotIdx]}`;
+    } else {
+      if (!this.ex.web_song_get) throw new Error("This melodee.wasm predates web_song_get: rebuild it from engine/tessella-engine-source.zip.");
+      const len = this.ex.web_song_get() >>> 0;
+      if (!len) throw new Error("Could not capture the live song.");
+      bytes = new Uint8Array(this.ex.memory.buffer, this.ex.web_slot_buf(), len).slice();
+      source = "live";
+    }
+    const spec = await describeTsp(this.wasmBytes, bytes, { includeDefaults: !!include_defaults });
+    return {
+      source,
+      name: spec.name || "(unnamed)",
+      bytes: bytes.length,
+      spec,
+    };
   }
 
   // A link that plays the song in any browser (lib/share.js): the whole song in the URL, nothing uploaded.
@@ -728,18 +760,30 @@ const TOOLS = [
   },
   {
     name: "compose_song",
-    description: "Write a whole song on the real engine from a SONG SPEC: name, tempo, up to 4 tracks (sound ENGINE/PRESET, parameters by name, pattern banks A..H in step notation) and SONG rows. Step notation, one token per step: '.' rest, '-' tie, notes 'C4' 'Eb3' 'F#5' (C4 = MIDI 60), chords 'C4+E4+G4', drum lanes on DRUM tracks 'K S CP CH OH T RIM BELL' combined with '+'; suffixes '!' accent, '~' slide, '*2..*8' ratchet, '?50' chance, '@90' velocity. Up to 64 steps a bank. SONG rows: a bank letter per track then an optional repeat, e.g. 'AAAA x2'. Starts a new project. Returns a share link; then use render_wav / render_stems_zip / save_tune.",
+    description: "Write a whole song on the real engine from a SONG SPEC: name, tempo, optional globals, up to 4 tracks (sound ENGINE/PRESET, optional root/scale/quantize, generator mode or { mode, ...settings } e.g. { mode: 'TURING', length: 16, prob: 25 } or { mode: 'MARKOV', leap: 30, density: 65 }, parameters by name, optional div, pattern banks A..H in step notation) and SONG rows. Step notation, one token per step: '.' rest, '-' tie, notes 'C4' 'Eb3' 'F#5' (C4 = MIDI 60), chords 'C4+E4+G4', drum lanes on DRUM tracks 'K S CP CH OH T RIM BELL' combined with '+'; suffixes '!' accent, '~' slide, '*2..*8' ratchet, '?50' chance, '@90' velocity. Up to 64 steps a bank. SONG rows: a bank letter per track then an optional repeat, e.g. 'AAAA x2'. Starts a new project. Returns a share link; then use render_wav / render_stems_zip / save_tune.",
     inputSchema: {
       type: "object",
       properties: {
         spec: {
           type: "object",
-          description: "{ name, tempo, globals?: {PARAM: value}, tracks: [{ sound: 'FM6/BRASS', params?: {PARAM: value}, generator?: 'STEP', div?: '1/16', patterns: { A: 'C4 - . E4 ...', B: { steps, div } } }], song?: ['AAAA x2', 'BBBB'] }",
+          description: "{ name, tempo, globals?: {PARAM: value}, tracks: [{ sound: 'FM6/BRASS', root?: 'D', scale?: 'MIN', quantize?: 'OFF', generator?: 'STEP' | { mode: 'TURING', length: 16, prob: 25 }, div?: '1/16', params?: {PARAM: value}, patterns?: { A: 'C4 - . E4 ...', B: { steps, div } } }], song?: ['AAAA x2', 'BBBB'] }",
         },
         play: { type: "boolean", default: true, description: "Start it (the SONG from its first row if it has rows)." },
         studio_url: { type: "string", description: "The Studio page the share link opens (default https://stephenwil.github.io/tessella-showcase/sim/)." },
       },
       required: ["spec"],
+    },
+  },
+  {
+    name: "describe_song",
+    description: "Read a Tessella song back into an editable, round-trippable SONG SPEC (name, tempo, non-default globals, per-track sound, root/scale/quantize, generator & settings, non-default params, pattern banks in step notation, and SONG rows) so an agent can inspect, remix or edit it and pass it back to compose_song. Omit tune and slot to describe the live playing song (unsaved edits included); pass tune (catalog ID or .tsp path) or slot (0..3) to inspect without disturbing playback.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tune: { type: "string", description: "Optional tune ID from list_tunes (e.g. 'still-tide', 'iron-comet') or path to a .tsp file." },
+        slot: { type: "integer", minimum: 0, maximum: 3, description: "Optional saved slot index (0=A .. 3=D). Omit both tune and slot for the live song." },
+        include_defaults: { type: "boolean", default: false, description: "If true, include default parameter values too (default false: concise diff only)." },
+      },
     },
   },
   {
@@ -960,6 +1004,9 @@ async function handleRequest(msg) {
       case "compose_song":
         payload = await runtime.composeSong(args);
         break;
+      case "describe_song":
+        payload = await runtime.describeSong(args);
+        break;
       case "list_sounds":
         payload = await runtime.listSounds();
         break;
@@ -1008,16 +1055,18 @@ function sendJson(obj) {
 async function runSelfTest() {
   const catalog = runtime.readCatalog();
   const loaded = await runtime.loadTune({ tune: "still-tide", slot: 0, autoplay: true });
+  const desc = await runtime.describeSong({});
   const wav = await runtime.renderWav({ seconds: 1.5, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest.wav") });
   const zip = await runtime.renderStemsZip({ seconds: 1.5, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest_stems.zip") });
   const tsp = await runtime.saveTune({ slot: 0, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest.tsp") });
   const fail = [];
   if (catalog.length === 0) fail.push("empty tune catalog");
+  if (!(desc.spec && desc.spec.tracks && desc.spec.tracks.length === 4 && desc.spec.tempo > 0)) fail.push("describe_song did not return 4 tracks");
   if (!(wav.metrics && wav.metrics.peak_dbfs > -60)) fail.push(`master WAV is silent (peak ${wav.metrics && wav.metrics.peak_dbfs} dBFS)`);
   if (!zip.stems || zip.stems.length !== 4) fail.push("stems ZIP does not hold 4 tracks");
   if (!(tsp.bytes > 0)) fail.push("saved .tsp is empty");
   if (fail.length) throw new Error(`self-test failed: ${fail.join("; ")}`);
-  console.log(JSON.stringify({ ok: true, catalog_count: catalog.length, loaded: loaded.loaded, wav: wav.metrics, stems: zip.stems, saved_tsp_bytes: tsp.bytes }, null, 2));
+  console.log(JSON.stringify({ ok: true, catalog_count: catalog.length, loaded: loaded.loaded, described_tempo: desc.spec.tempo, wav: wav.metrics, stems: zip.stems, saved_tsp_bytes: tsp.bytes }, null, 2));
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

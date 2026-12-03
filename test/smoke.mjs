@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { Composer } from "../lib/tessella_compose.mjs";
+import { Composer, describeTsp } from "../lib/tessella_compose.mjs";
 import { encodeSong, decodeSong, songLink, songParam, tspName } from "../lib/share.js";
 import { analyzeTsp, coverSvg } from "../lib/tessella_thumbnail.mjs";
 
@@ -35,11 +35,16 @@ for (const f of fs.readdirSync(path.join(ROOT, "songs")).filter((f) => f.endsWit
     `songs/${f} builds tunes/${id}.tsp byte for byte`);
 }
 
-// 2. the CLI: sounds, parameters, a WAV and a link to the public Studio
+// 2. the CLI: sounds, parameters, --describe, a WAV and a link to the public Studio
 const sounds = run("bin/compose_song.mjs", "--sounds").stdout;
 ok(["FM6", "ORACLE", "TRIO", "PHYS", "DRUM"].every((e) => new RegExp(`^${e}$`, "m").test(sounds)), "--sounds lists the five engines");
 ok(/^VOICE MODE\s+track\s+default POLY\s+POLY \| MONO \| LEG \| UNI$/m.test(run("bin/compose_song.mjs", "--params", "VOICE MODE").stdout),
   "--params shows a parameter's values");
+const descOut = path.join(tmp, "cedar_desc.mjs");
+const dRes = run("bin/compose_song.mjs", "--describe", "tunes/cedar-rain.tsp", "--out", descOut);
+const dBuild = dRes.status === 0 ? run("bin/compose_song.mjs", descOut, "--seconds", "1") : { status: 1, stdout: "" };
+ok(dRes.status === 0 && dBuild.status === 0 && dBuild.stdout.includes("[TURING]") && dBuild.stdout.includes("[MARKOV]"),
+  "--describe turns tunes/cedar-rain.tsp back into a runnable song file");
 const wav = path.join(tmp, "iron.wav");
 const r = run("bin/compose_song.mjs", "songs/iron_comet.mjs", "--wav", wav, "--seconds", "3", "--link");
 ok(r.status === 0 && fs.statSync(wav).size > 3 * 44100 * 4, "renders a WAV");
@@ -47,7 +52,7 @@ ok(r.stdout.includes(`${STUDIO}#song=`), "prints a link to the public Studio");
 const peak = /peak (-?[\d.]+) dBFS/.exec(r.stdout);
 ok(peak && +peak[1] > -20 && +peak[1] <= 0, `the mix is audible and not clipped (${peak && peak[1]} dBFS)`);
 
-// 3. the README's example song, from code
+// 3. the README's example song, generator settings, and describeTsp() round-trip from code
 {
   const x = await boot();
   const c = new Composer(x);
@@ -64,9 +69,36 @@ ok(peak && +peak[1] > -20 && +peak[1] <= 0, `the mix is audible and not clipped 
   const tsp = new Uint8Array(x.memory.buffer, x.web_slot_buf(), len).slice();
   const link = await songLink(tsp, STUDIO);
   ok(tspName(tsp) === "FIRST LIGHT" && same(await decodeSong(songParam(link)), tsp), "its share link holds the song exactly");
+
+  // Generator settings: STEP bassline under a TURING lead and EUCLID percussion
+  const genSpec = {
+    name: "GEN MIX", tempo: 112,
+    tracks: [
+      { sound: "FM6/SOLID BASS", root: "D", scale: "DOR", params: { "VOICE MODE": "MONO" },
+        patterns: { A: "D2! . D3 . F2 . G2 . A2 . G2 . F2 . E2 ." } },
+      { sound: "ORACLE/POLY BELLS", root: "D", scale: "DOR",
+        generator: { mode: "TURING", length: 12, prob: 22, span: 2 }, div: "1/8",
+        params: { LEVEL: 96, "EVOLVE EVERY": "4" } },
+      { sound: "DRUM/808 KIT", generator: { mode: "EUCLID", steps: 16, pulses: 5, rotation: 2 } },
+    ],
+  };
+  const gRep = c.compose(genSpec);
+  const gLen = x.web_song_get();
+  const gTsp = new Uint8Array(x.memory.buffer, x.web_slot_buf(), gLen).slice();
+  const gDesc = await describeTsp(wasm, gTsp);
+  ok(gRep.tracks[1].generator === "TURING" && gDesc.tracks.length === 3
+    && gDesc.tracks[1].generator.mode === "TURING" && gDesc.tracks[1].generator.length === 12
+    && gDesc.tracks[1].generator.prob === 22 && gDesc.tracks[1].div === "1/8"
+    && gDesc.tracks[1].root === "D" && gDesc.tracks[1].scale === "DOR"
+    && gDesc.tracks[2].generator.mode === "EUCLID" && gDesc.tracks[2].generator.pulses === 5,
+    "generator settings (TURING/EUCLID + root/scale/div) compose and round-trip via describeTsp()");
+
   let threw = "";
   try { c.compose({ tracks: [{ sound: "FM6/NO SUCH SOUND" }] }); } catch (e) { threw = e.message; }
   ok(/no sound "FM6\/NO SUCH SOUND"/.test(threw), "a bad sound name is refused with its name");
+  threw = "";
+  try { c.compose({ tracks: [{ sound: "FM6/BRASS", generator: { mode: "TURING", bogey: 9 } }] }); } catch (e) { threw = e.message; }
+  ok(/generator TURING: unknown setting "bogey"/.test(threw), "a bad generator setting is refused with its name");
   threw = "";
   try { c.compose({ tracks: [{ sound: "FM6/BRASS", patterns: { A: "C4 Q9 ." } }] }); } catch (e) { threw = e.message; }
   ok(/T1 A step 2: cannot read step "Q9"/.test(threw), "a bad step says where it is");
@@ -98,15 +130,27 @@ ok(cat.length === 11 && cat.every((t) => fs.existsSync(path.join(ROOT, "tunes", 
     { jsonrpc: "2.0", method: "notifications/initialized" },
     { jsonrpc: "2.0", id: 2, method: "tools/list" },
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "compose_song", arguments: { spec: {
-      name: "MCP TEST", tempo: 100, tracks: [{ sound: "FM6/BRASS", patterns: { A: "C4 - E4 - G4 - C5 -" } }] } } } },
+      name: "MCP TEST", tempo: 100, tracks: [
+        { sound: "FM6/BRASS", patterns: { A: "C4 - E4 - G4 - C5 -" } },
+        { sound: "ORACLE/POLY BELLS", root: "C", scale: "MAJ", generator: { mode: "MARKOV", leap: 30, density: 60 }, div: "1/8" },
+      ] } } } },
+    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "describe_song", arguments: {} } },
+    { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "describe_song", arguments: { tune: "iron-comet" } } },
   ];
   const s = spawnSync(process.execPath, ["mcp/tessella_mcp_server.mjs"], { cwd: ROOT, encoding: "utf8",
     input: reqs.map((q) => JSON.stringify(q)).join("\n") + "\n" });
   const replies = Object.fromEntries(s.stdout.trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m]));
   ok(replies[1] && replies[1].result && replies[1].result.serverInfo, "MCP initialize");
-  ok(replies[2] && replies[2].result.tools.length === 15, `MCP lists 15 tools (${replies[2] && replies[2].result.tools.length})`);
+  ok(replies[2] && replies[2].result.tools.length === 16, `MCP lists 16 tools (${replies[2] && replies[2].result.tools.length})`);
   const text = replies[3] && replies[3].result && JSON.stringify(replies[3].result);
   ok(text && !replies[3].result.isError && text.includes(`${STUDIO}#song=`), "MCP compose_song returns a link to the public Studio");
+  const liveDesc = replies[4] && replies[4].result && replies[4].result.structuredContent;
+  ok(liveDesc && liveDesc.source === "live" && liveDesc.spec.name === "MCP TEST"
+    && liveDesc.spec.tracks[1].generator.mode === "MARKOV" && liveDesc.spec.tracks[1].generator.leap === 30,
+    "MCP describe_song reads the live composed song back with generator settings");
+  const icDesc = replies[5] && replies[5].result && replies[5].result.structuredContent;
+  ok(icDesc && icDesc.source === "tune:IRON COMET" && icDesc.spec.tempo === 150 && icDesc.spec.song.length === 7,
+    "MCP describe_song describes a catalog tune (iron-comet) with SONG rows");
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

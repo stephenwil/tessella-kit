@@ -5,24 +5,44 @@
 // real engine, then save it, render it and print its share link:
 //   node bin/compose_song.mjs songs/iron_comet.mjs [--tsp out.tsp] [--wav out.wav] [--link [studio_url]]
 //                                                          [--seconds N]  (default: the whole SONG, up to 300 s)
+//   node bin/compose_song.mjs --describe song.tsp [--json] [--out song.mjs] [--all]
 //   node bin/compose_song.mjs --sounds             every ENGINE/PRESET a track can load
 //   node bin/compose_song.mjs --params [TEXT]      the parameters (by name, range, value names), optionally only those named TEXT
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { Composer } from "../lib/tessella_compose.mjs";
+import { Composer, describeTsp, formatSongModule } from "../lib/tessella_compose.mjs";
 import { songLink } from "../lib/share.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i < 0 ? undefined : args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : true; };
 const lookup = args[0] === "--sounds" || args[0] === "--params";
-if (!lookup && (!args[0] || args[0].startsWith("--"))) {
-  console.error("usage: compose_song.mjs <song.mjs> [--tsp F] [--wav F] [--link [url]] [--seconds N]\n       compose_song.mjs --sounds | --params [TEXT]");
+const descPath = args[0] === "--describe" ? opt("--describe") : undefined;
+if (args[0] === "--describe" && (typeof descPath !== "string" || !descPath)) {
+  console.error("usage: compose_song.mjs --describe <song.tsp> [--json] [--out song.mjs] [--all]");
+  process.exit(2);
+}
+if (!lookup && !descPath && (!args[0] || args[0].startsWith("--"))) {
+  console.error("usage: compose_song.mjs <song.mjs> [--tsp F] [--wav F] [--link [url]] [--seconds N]\n       compose_song.mjs --describe <song.tsp> [--json] [--out F] [--all]\n       compose_song.mjs --sounds | --params [TEXT]");
   process.exit(2);
 }
 
 const wasm = fs.readFileSync(path.join(ROOT, "engine/melodee.wasm"));
+
+if (descPath) {
+  const tsp = fs.readFileSync(path.resolve(descPath));
+  const spec = await describeTsp(wasm, tsp, { includeDefaults: !!opt("--all") });
+  const text = opt("--json") ? `${JSON.stringify(spec, null, 2)}\n` : formatSongModule(spec);
+  if (typeof opt("--out") === "string") {
+    fs.writeFileSync(path.resolve(opt("--out")), text);
+    console.log(`described ${descPath} -> ${opt("--out")} (${spec.tracks.length} tracks, ${(spec.song || []).length} SONG rows, ${spec.tempo} BPM)`);
+  } else {
+    process.stdout.write(text);
+  }
+  process.exit(0);
+}
+
 const { instance } = await WebAssembly.instantiate(wasm, {});
 const x = instance.exports;
 x._initialize(); x.web_nor_erase(); x.web_boot();
@@ -45,7 +65,10 @@ if (lookup) {
 const spec = (await import(pathToFileURL(path.resolve(args[0])).href)).default;
 const c = new Composer(x);
 const report = c.compose(spec);
-for (const t of report.tracks) console.log(`${t.track}  ${(t.sound || "").padEnd(18)} ${Object.entries(t.patterns).map(([k, n]) => `${k}:${n}`).join(" ")}`);
+for (const t of report.tracks) {
+  const gen = t.generator ? `[${t.generator}] ` : "";
+  console.log(`${t.track}  ${(t.sound || "").padEnd(18)} ${gen}${Object.entries(t.patterns).map(([k, n]) => `${k}:${n}`).join(" ")}`);
+}
 console.log(`SONG ${report.song_rows} rows, ${report.tempo} BPM, "${report.name}"`);
 
 // the record as a share link / .tsp keeps it: capture now (before playing moves the banks)
