@@ -125,6 +125,8 @@ ok(cat.length === 11 && cat.every((t) => fs.existsSync(path.join(ROOT, "tunes", 
 {
   const st = run("mcp/tessella_mcp_server.mjs", "--self-test");
   ok(st.status === 0 && /"ok": true/.test(st.stdout), "MCP --self-test passes");
+  const thumbOut = path.join(tmp, "mcp_cover.svg");
+  const pubDir = path.join(tmp, "mcp_pub");
   const reqs = [
     { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "smoke", version: "1" } } },
     { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -136,12 +138,14 @@ ok(cat.length === 11 && cat.every((t) => fs.existsSync(path.join(ROOT, "tunes", 
       ] } } } },
     { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "describe_song", arguments: {} } },
     { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "describe_song", arguments: { tune: "iron-comet" } } },
+    { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "render_thumbnail", arguments: { include_banner: true, max_seconds: 6, output_path: thumbOut } } },
+    { jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "publish_tune", arguments: { name: "Night Ferry", author: "@smoke", genre: "Ambient", max_seconds: 6, output_dir: pubDir } } },
   ];
   const s = spawnSync(process.execPath, ["mcp/tessella_mcp_server.mjs"], { cwd: ROOT, encoding: "utf8",
     input: reqs.map((q) => JSON.stringify(q)).join("\n") + "\n" });
   const replies = Object.fromEntries(s.stdout.trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m]));
   ok(replies[1] && replies[1].result && replies[1].result.serverInfo, "MCP initialize");
-  ok(replies[2] && replies[2].result.tools.length === 16, `MCP lists 16 tools (${replies[2] && replies[2].result.tools.length})`);
+  ok(replies[2] && replies[2].result.tools.length === 18, `MCP lists 18 tools (${replies[2] && replies[2].result.tools.length})`);
   const text = replies[3] && replies[3].result && JSON.stringify(replies[3].result);
   ok(text && !replies[3].result.isError && text.includes(`${STUDIO}#song=`), "MCP compose_song returns a link to the public Studio");
   const liveDesc = replies[4] && replies[4].result && replies[4].result.structuredContent;
@@ -151,6 +155,16 @@ ok(cat.length === 11 && cat.every((t) => fs.existsSync(path.join(ROOT, "tunes", 
   const icDesc = replies[5] && replies[5].result && replies[5].result.structuredContent;
   ok(icDesc && icDesc.source === "tune:IRON COMET" && icDesc.spec.tempo === 150 && icDesc.spec.song.length === 7,
     "MCP describe_song describes a catalog tune (iron-comet) with SONG rows");
+  const thumbRes = replies[6] && replies[6].result && replies[6].result.structuredContent;
+  ok(thumbRes && thumbRes.audio.audible && fs.existsSync(thumbOut) && fs.existsSync(thumbRes.banner_path)
+    && fs.readFileSync(thumbOut, "utf8").startsWith("<svg"),
+    "MCP render_thumbnail writes deterministic cover and wide banner SVGs");
+  const pubRes = replies[7] && replies[7].result && replies[7].result.structuredContent;
+  ok(pubRes && pubRes.tunes_entry.id === "night-ferry" && pubRes.tunes_entry.licence === "CC BY 4.0"
+    && pubRes.issue_url.includes("template=submit-tune.yml")
+    && fs.existsSync(pubRes.files.tsp) && fs.existsSync(pubRes.files.cover)
+    && fs.existsSync(pubRes.files.banner) && fs.existsSync(pubRes.files.tunes_entry),
+    "MCP publish_tune writes showcase bundle (.tsp, cover, banner, entry) + pre-filled issue URL");
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

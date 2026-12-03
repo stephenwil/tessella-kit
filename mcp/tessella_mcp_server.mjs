@@ -12,6 +12,7 @@
  *  - Drive transport, virtual panel buttons/encoders/keys, and MIDI IN/OUT
  *  - Offline-render lossless 16-bit/44.1kHz Stereo WAV with perceptual audio analysis
  *  - Offline-render 4-Track Isolated Stems + Master Stereo Mix into a CRC-32 .zip archive
+ *  - Render deterministic SVG covers/banners from the music and bundle showcase submissions
  *  - Expose live MCP Resources (tessella://tunes, tessella://state)
  */
 
@@ -20,8 +21,9 @@ import path from "node:path";
 import os from "node:os";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { songLink, tspName } from "../lib/share.js";
+import { songLink, songParam, decodeSong, tspName } from "../lib/share.js";
 import { Composer, describeTsp } from "../lib/tessella_compose.mjs";
+import { analyzeTsp, coverSvg, bannerSvg, accentColor, audioStats } from "../lib/tessella_thumbnail.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -233,6 +235,17 @@ function analyzeAudio(left, right, sampleRate = SAMPLE_RATE) {
     est_spectral_centroid_hz: estCentroidHz,
     clipping: peak >= 0.995,
   };
+}
+
+function slugifyId(text) {
+  return String(text || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/, "");
 }
 
 // ------------------------------------------------------------------ Headless WASM Engine Wrapper
@@ -452,34 +465,232 @@ export class TessellaRuntime {
     return report;
   }
 
-  // Reverse-engineer the live song, a saved slot (0..3), or any catalog tune / .tsp file into an editable SONG SPEC
-  // (runs on a scratch engine instance so live playback and slots are untouched).
-  async describeSong({ tune, slot, include_defaults = false } = {}) {
+  async resolveSongBytes({ tune, slot, share_link } = {}) {
     await this.ensureBooted();
-    let bytes, source;
+    if (share_link !== undefined && share_link !== null && String(share_link).trim() !== "") {
+      const raw = String(share_link).trim();
+      const enc = songParam(raw) || raw;
+      const bytes = await decodeSong(enc);
+      return { bytes, source: "share_link", label: tspName(bytes) || "SHARED SONG" };
+    }
     if (tune !== undefined && tune !== null && String(tune).trim() !== "") {
       const { filePath, label } = this.resolveTunePath(String(tune));
-      bytes = new Uint8Array(fs.readFileSync(filePath));
-      source = `tune:${label}`;
-    } else if (slot !== undefined && slot !== null) {
+      const bytes = new Uint8Array(fs.readFileSync(filePath));
+      return { bytes, source: `tune:${label}`, label };
+    }
+    if (slot !== undefined && slot !== null) {
       const slotIdx = Math.max(0, Math.min(3, slot | 0));
       const len = this.ex.web_slot_get(slotIdx) >>> 0;
       if (!len) throw new Error(`Slot ${"ABCD"[slotIdx]} is empty.`);
-      bytes = new Uint8Array(this.ex.memory.buffer, this.ex.web_slot_buf(), len).slice();
-      source = `slot:${"ABCD"[slotIdx]}`;
-    } else {
-      if (!this.ex.web_song_get) throw new Error("This melodee.wasm predates web_song_get: rebuild it from engine/tessella-engine-source.zip.");
-      const len = this.ex.web_song_get() >>> 0;
-      if (!len) throw new Error("Could not capture the live song.");
-      bytes = new Uint8Array(this.ex.memory.buffer, this.ex.web_slot_buf(), len).slice();
-      source = "live";
+      const bytes = new Uint8Array(this.ex.memory.buffer, this.ex.web_slot_buf(), len).slice();
+      return { bytes, source: `slot:${"ABCD"[slotIdx]}`, label: tspName(bytes) || this.loadedSlotNames[slotIdx] || `SLOT ${"ABCD"[slotIdx]}` };
     }
+    if (!this.ex.web_song_get) throw new Error("This melodee.wasm predates web_song_get: rebuild it from engine/tessella-engine-source.zip.");
+    const len = this.ex.web_song_get() >>> 0;
+    if (!len) throw new Error("Could not capture the live song.");
+    const bytes = new Uint8Array(this.ex.memory.buffer, this.ex.web_slot_buf(), len).slice();
+    return { bytes, source: "live", label: tspName(bytes) || "LIVE SONG" };
+  }
+
+  // Reverse-engineer the live song, a saved slot (0..3), a share link, or any catalog tune / .tsp file into an editable
+  // SONG SPEC (runs on a scratch engine instance so live playback and slots are untouched).
+  async describeSong({ tune, slot, share_link, include_defaults = false } = {}) {
+    const { bytes, source } = await this.resolveSongBytes({ tune, slot, share_link });
     const spec = await describeTsp(this.wasmBytes, bytes, { includeDefaults: !!include_defaults });
     return {
       source,
       name: spec.name || "(unnamed)",
       bytes: bytes.length,
       spec,
+    };
+  }
+
+  // Deterministic cover (and optional wide banner) SVG drawn from the music on a scratch WASM engine.
+  async renderThumbnail({ tune, slot, share_link, output_path, banner_path, include_banner = false, max_seconds = 32, size = 512, title } = {}) {
+    const { bytes, source, label } = await this.resolveSongBytes({ tune, slot, share_link });
+    const dur = Math.max(4, Math.min(60, Number(max_seconds) || 32));
+    const px = Math.max(128, Math.min(2048, Math.round(Number(size) || 512)));
+    const features = await analyzeTsp(bytes, { wasmBytes: this.wasmBytes, maxSeconds: dur });
+    const stats = audioStats(features);
+    const accent = accentColor(features);
+    const resolvedTitle = String(title || tspName(bytes) || label || "TESSELLA").trim();
+    const slug = slugifyId(resolvedTitle) || "tessella-tune";
+
+    const cover = coverSvg(features, { size: px, title: resolvedTitle });
+    const coverPath = output_path
+      ? path.resolve(output_path)
+      : path.join(os.tmpdir(), `tessella_cover_${slug}_${Date.now()}.svg`);
+    fs.mkdirSync(path.dirname(coverPath), { recursive: true });
+    fs.writeFileSync(coverPath, cover, "utf8");
+
+    const out = {
+      source,
+      name: resolvedTitle,
+      bpm: features.bpm,
+      scale: features.scale,
+      duration_sec: Number(features.seconds.toFixed(2)),
+      accent,
+      engines: features.engines,
+      generators: features.generators,
+      audio: stats,
+      cover_path: coverPath,
+      cover_bytes: Buffer.byteLength(cover, "utf8"),
+      cover_size: px,
+    };
+
+    if (banner_path || include_banner) {
+      const banner = bannerSvg(features, { title: resolvedTitle });
+      const bPath = banner_path
+        ? path.resolve(banner_path)
+        : coverPath.replace(/(\.svg)?$/i, "-wide.svg");
+      fs.mkdirSync(path.dirname(bPath), { recursive: true });
+      fs.writeFileSync(bPath, banner, "utf8");
+      out.banner_path = bPath;
+      out.banner_bytes = Buffer.byteLength(banner, "utf8");
+    }
+    return out;
+  }
+
+  // Validate a song, render its deterministic cover & wide banner, build a tessella.tunes.v1 entry,
+  // and write a ready-to-submit showcase bundle + pre-filled GitHub submission URL.
+  async publishTune({
+    tune,
+    slot,
+    share_link,
+    id,
+    name,
+    author = "Community",
+    genre = "Generative",
+    desc = "",
+    tags = [],
+    knobs = "",
+    licence = "CC BY 4.0",
+    collection = "Community",
+    output_dir,
+    max_seconds = 32,
+    studio_url,
+  } = {}) {
+    const { bytes, source, label } = await this.resolveSongBytes({ tune, slot, share_link });
+    const dur = Math.max(4, Math.min(60, Number(max_seconds) || 32));
+    const features = await analyzeTsp(bytes, { wasmBytes: this.wasmBytes, maxSeconds: dur });
+    const stats = audioStats(features);
+    if (!stats.audible) {
+      throw new Error(`Tune appears silent (peak RMS ${stats.peak_rms}, ${stats.peak_dbfs} dBFS); refusing to publish.`);
+    }
+
+    const resolvedName = String(name || tspName(bytes) || label || "UNTITLED").trim().slice(0, 36);
+    const slug = slugifyId(id || resolvedName);
+    if (!slug) throw new Error("Could not derive a valid tune id (use letters or digits in id or name).");
+    const cleanAuthor = String(author || "Community").trim().slice(0, 60);
+    const cleanGenre = String(genre || "Generative").trim().slice(0, 60);
+    const cleanLicence = String(licence || "CC BY 4.0").trim().slice(0, 40);
+    const cleanCollection = String(collection || "Community").trim().slice(0, 32);
+    const cleanDesc = String(desc || "").trim().slice(0, 360)
+      || `4-track Tessella tune at ${features.bpm} BPM (${features.scale}) using ${[...new Set(features.engines.filter(Boolean))].join(", ")}.`;
+    const cleanKnobs = String(knobs || "").trim().slice(0, 200)
+      || "Shape timbre, filter and motion live with K1-K4 on HOME.";
+    const rawTags = Array.isArray(tags) ? tags : String(tags || "").split(",");
+    const cleanTags = [...new Set(rawTags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))].slice(0, 8);
+    if (cleanTags.length === 0) {
+      cleanTags.push(...[...new Set([...features.engines, ...features.generators].map((s) => s.toLowerCase()).filter(Boolean))].slice(0, 4));
+    }
+
+    const accent = accentColor(features);
+    const cover = coverSvg(features, { title: resolvedName });
+    const banner = bannerSvg(features, { title: resolvedName });
+
+    const tunesEntry = {
+      id: slug,
+      name: resolvedName,
+      file: `${slug}.tsp`,
+      author: cleanAuthor,
+      collection: cleanCollection,
+      isCustom: true,
+      licence: cleanLicence,
+      genre: cleanGenre,
+      bpm: features.bpm,
+      scale: features.scale,
+      accent,
+      engines: features.engines,
+      generators: features.generators,
+      tags: cleanTags,
+      desc: cleanDesc,
+      knobs: cleanKnobs,
+      cover: `thumbs/${slug}.svg`,
+      banner: `thumbs/${slug}-wide.svg`,
+    };
+
+    const shareUrl = await songLink(bytes, studio_url || "https://stephenwil.github.io/tessella-showcase/sim/");
+    const publicStudioShare = await songLink(bytes, "https://stephenwil.github.io/tessella-showcase/sim/");
+
+    const issueParams = new URLSearchParams({
+      template: "submit-tune.yml",
+      title: `[Tune] ${resolvedName}`,
+      tune_title: resolvedName,
+      author: cleanAuthor,
+      genre: cleanGenre,
+      desc: cleanDesc,
+      tags: cleanTags.join(", "),
+    });
+    if (publicStudioShare.length <= 4500) issueParams.set("share_link", publicStudioShare);
+    const issueUrl = `https://github.com/stephenwil/tessella-showcase/issues/new?${issueParams.toString()}`;
+
+    const bundleDir = output_dir
+      ? path.resolve(output_dir)
+      : path.join(os.tmpdir(), `tessella_publish_${slug}_${Date.now()}`);
+    const thumbsDir = path.join(bundleDir, "thumbs");
+    fs.mkdirSync(thumbsDir, { recursive: true });
+
+    const tspPath = path.join(bundleDir, `${slug}.tsp`);
+    const coverPath = path.join(thumbsDir, `${slug}.svg`);
+    const bannerPath = path.join(thumbsDir, `${slug}-wide.svg`);
+    const entryPath = path.join(bundleDir, "tunes_entry.json");
+    const summaryPath = path.join(bundleDir, "SUBMISSION.md");
+
+    fs.writeFileSync(tspPath, bytes);
+    fs.writeFileSync(coverPath, cover, "utf8");
+    fs.writeFileSync(bannerPath, banner, "utf8");
+    fs.writeFileSync(entryPath, JSON.stringify(tunesEntry, null, 2) + "\n", "utf8");
+
+    const submissionMd = [
+      `# ${resolvedName}`,
+      "",
+      `- **ID:** \`${slug}\``,
+      `- **Author:** ${cleanAuthor}`,
+      `- **Genre:** ${cleanGenre}`,
+      `- **Tempo / Scale:** ${features.bpm} BPM · ${features.scale}`,
+      `- **Engines:** ${features.engines.join(", ")}`,
+      `- **Generators:** ${features.generators.join(", ")}`,
+      `- **Licence:** ${cleanLicence}`,
+      `- **Audio check:** audible (peak ${stats.peak_dbfs} dBFS, active tracks: ${stats.active_tracks.join(", ")})`,
+      "",
+      cleanDesc,
+      "",
+      "## Audition in Tessella Studio",
+      publicStudioShare,
+      "",
+      "## Submit to tessella-showcase",
+      `Open the pre-filled issue form: ${issueUrl}`,
+      "",
+    ].join("\n");
+    fs.writeFileSync(summaryPath, submissionMd, "utf8");
+
+    return {
+      source,
+      bundle_dir: bundleDir,
+      files: {
+        tsp: tspPath,
+        cover: coverPath,
+        banner: bannerPath,
+        tunes_entry: entryPath,
+        submission_md: summaryPath,
+      },
+      tsp_bytes: bytes.length,
+      audio: stats,
+      tunes_entry: tunesEntry,
+      share_link: shareUrl,
+      public_share_link: publicStudioShare,
+      issue_url: issueUrl,
     };
   }
 
@@ -776,12 +987,13 @@ const TOOLS = [
   },
   {
     name: "describe_song",
-    description: "Read a Tessella song back into an editable, round-trippable SONG SPEC (name, tempo, non-default globals, per-track sound, root/scale/quantize, generator & settings, non-default params, pattern banks in step notation, and SONG rows) so an agent can inspect, remix or edit it and pass it back to compose_song. Omit tune and slot to describe the live playing song (unsaved edits included); pass tune (catalog ID or .tsp path) or slot (0..3) to inspect without disturbing playback.",
+    description: "Read a Tessella song back into an editable, round-trippable SONG SPEC (name, tempo, non-default globals, per-track sound, root/scale/quantize, generator & settings, non-default params, pattern banks in step notation, and SONG rows) so an agent can inspect, remix or edit it and pass it back to compose_song. Omit tune, slot and share_link to describe the live playing song (unsaved edits included); pass tune (catalog ID or .tsp path), slot (0..3), or share_link (#song=...) to inspect without disturbing playback.",
     inputSchema: {
       type: "object",
       properties: {
         tune: { type: "string", description: "Optional tune ID from list_tunes (e.g. 'still-tide', 'iron-comet') or path to a .tsp file." },
-        slot: { type: "integer", minimum: 0, maximum: 3, description: "Optional saved slot index (0=A .. 3=D). Omit both tune and slot for the live song." },
+        slot: { type: "integer", minimum: 0, maximum: 3, description: "Optional saved slot index (0=A .. 3=D). Omit tune, slot and share_link for the live song." },
+        share_link: { type: "string", description: "Optional Tessella #song=... share link (or raw encoded payload)." },
         include_defaults: { type: "boolean", default: false, description: "If true, include default parameter values too (default false: concise diff only)." },
       },
     },
@@ -940,6 +1152,48 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: "render_thumbnail",
+    description: "Render deterministic SVG cover art (and optional wide banner) drawn directly from a song's own audio on a scratch engine without disturbing live playback. Accepts tune (catalog ID or .tsp path), slot (0..3), share_link (#song=...), or omits all three for the live song.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tune: { type: "string", description: "Optional tune ID from list_tunes or path to a .tsp file." },
+        slot: { type: "integer", minimum: 0, maximum: 3, description: "Optional saved slot index (0=A .. 3=D)." },
+        share_link: { type: "string", description: "Optional Tessella #song=... share link." },
+        output_path: { type: "string", description: "Destination .svg path for the square cover (defaults to /tmp)." },
+        banner_path: { type: "string", description: "Optional destination .svg path for the wide 720x224 banner." },
+        include_banner: { type: "boolean", default: false, description: "Also write a sibling <cover>-wide.svg banner when banner_path is omitted." },
+        max_seconds: { type: "number", minimum: 4, maximum: 60, default: 32, description: "Maximum audio duration to analyze (default 32s)." },
+        size: { type: "integer", minimum: 128, maximum: 2048, default: 512, description: "Square cover width/height in pixels (default 512)." },
+        title: { type: "string", description: "Optional accessible title label embedded in the SVG." },
+      },
+    },
+  },
+  {
+    name: "publish_tune",
+    description: "Validate a Tessella song on melodee.wasm, verify it is audible, render its deterministic square cover & wide banner SVGs, generate a tessella.tunes.v1 catalog entry (default CC BY 4.0 licence), write a ready-to-submit bundle (.tsp, cover, banner, tunes_entry.json, SUBMISSION.md), and return a pre-filled tessella-showcase submission issue URL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tune: { type: "string", description: "Optional tune ID or path to a .tsp file." },
+        slot: { type: "integer", minimum: 0, maximum: 3, description: "Optional saved slot index (0=A .. 3=D)." },
+        share_link: { type: "string", description: "Optional Tessella #song=... share link." },
+        id: { type: "string", description: "Optional lowercase-kebab tune id (derived from name if omitted)." },
+        name: { type: "string", description: "Display title (defaults to the song's embedded name)." },
+        author: { type: "string", default: "Community", description: "Author name or GitHub handle (e.g. '@alice')." },
+        genre: { type: "string", default: "Generative", description: "Short genre label (e.g. 'Ambient Dub', 'Chiptune')." },
+        desc: { type: "string", description: "1-2 sentence description of the tune." },
+        tags: { type: "array", items: { type: "string" }, description: "Up to 8 search tags." },
+        knobs: { type: "string", description: "Short tip on live K1-K4 performance moves." },
+        licence: { type: "string", default: "CC BY 4.0", description: "Tune licence (community submissions use CC BY 4.0)." },
+        collection: { type: "string", default: "Community", description: "Collection badge label (default 'Community')." },
+        output_dir: { type: "string", description: "Directory to write the bundle files (defaults to a /tmp folder)." },
+        max_seconds: { type: "number", minimum: 4, maximum: 60, default: 32, description: "Maximum audio duration to analyze (default 32s)." },
+        studio_url: { type: "string", description: "Studio URL for share_link (default https://stephenwil.github.io/tessella-showcase/sim/)." },
+      },
+    },
+  },
 ];
 
 const RESOURCES = [
@@ -1037,6 +1291,12 @@ async function handleRequest(msg) {
       case "render_stems_zip":
         payload = await runtime.renderStemsZip(args);
         break;
+      case "render_thumbnail":
+        payload = await runtime.renderThumbnail(args);
+        break;
+      case "publish_tune":
+        payload = await runtime.publishTune(args);
+        break;
       default:
         throw Object.assign(new Error(`Unknown tool: ${name}`), { code: -32601 });
     }
@@ -1056,17 +1316,19 @@ async function runSelfTest() {
   const catalog = runtime.readCatalog();
   const loaded = await runtime.loadTune({ tune: "still-tide", slot: 0, autoplay: true });
   const desc = await runtime.describeSong({});
+  const thumb = await runtime.renderThumbnail({ max_seconds: 6, include_banner: true, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest.svg") });
   const wav = await runtime.renderWav({ seconds: 1.5, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest.wav") });
   const zip = await runtime.renderStemsZip({ seconds: 1.5, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest_stems.zip") });
   const tsp = await runtime.saveTune({ slot: 0, output_path: path.join(os.tmpdir(), "tessella_mcp_selftest.tsp") });
   const fail = [];
   if (catalog.length === 0) fail.push("empty tune catalog");
   if (!(desc.spec && desc.spec.tracks && desc.spec.tracks.length === 4 && desc.spec.tempo > 0)) fail.push("describe_song did not return 4 tracks");
+  if (!(thumb.cover_bytes > 1000 && thumb.banner_bytes > 1000 && thumb.audio.audible)) fail.push("render_thumbnail did not produce audible cover+banner");
   if (!(wav.metrics && wav.metrics.peak_dbfs > -60)) fail.push(`master WAV is silent (peak ${wav.metrics && wav.metrics.peak_dbfs} dBFS)`);
   if (!zip.stems || zip.stems.length !== 4) fail.push("stems ZIP does not hold 4 tracks");
   if (!(tsp.bytes > 0)) fail.push("saved .tsp is empty");
   if (fail.length) throw new Error(`self-test failed: ${fail.join("; ")}`);
-  console.log(JSON.stringify({ ok: true, catalog_count: catalog.length, loaded: loaded.loaded, described_tempo: desc.spec.tempo, wav: wav.metrics, stems: zip.stems, saved_tsp_bytes: tsp.bytes }, null, 2));
+  console.log(JSON.stringify({ ok: true, catalog_count: catalog.length, loaded: loaded.loaded, described_tempo: desc.spec.tempo, cover_bytes: thumb.cover_bytes, banner_bytes: thumb.banner_bytes, wav: wav.metrics, stems: zip.stems, saved_tsp_bytes: tsp.bytes }, null, 2));
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

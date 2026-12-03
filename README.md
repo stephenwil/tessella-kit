@@ -76,8 +76,8 @@ in C — see [docs/SOUND_ENGINES.md](docs/SOUND_ENGINES.md) and the
 ```
 
 Then ask for a song: *"write a 60-second calm piece in F major on Tessella and give me the link"*, or *"describe cedar-rain and remix it at 92 BPM"*.
-[docs/MCP.md](docs/MCP.md) lists the 16 tools: `compose_song`, `describe_song`, `list_sounds`, `find_params`, `set_params`,
-`render_wav`, `render_stems_zip`, `share_link`, and more. Check it with `node mcp/tessella_mcp_server.mjs --self-test`.
+[docs/MCP.md](docs/MCP.md) lists all 18 tools: `compose_song`, `describe_song`, `list_sounds`, `find_params`, `set_params`,
+`render_wav`, `render_stems_zip`, `render_thumbnail`, `publish_tune`, `share_link`, and more. Check it with `node mcp/tessella_mcp_server.mjs --self-test`.
 
 ## Use it from your own code
 
