@@ -7,12 +7,13 @@ A **sound engine** is the part of Tessella that turns a note into audio. Each of
 and one of its presets. The sequencer and generators decide *which* notes play and *when*; the engine decides
 *what they sound like*.
 
-## 1. The five engines at a glance
+## 1. The six engines at a glance
 
 | Engine | Kind of synthesis | Sounds like | Presets | Voices per track | Its 8 EDIT controls | Comes from |
 | --- | --- | --- | --- | --- | --- | --- |
 | **FM6** | 6-operator FM (frequency modulation), DX7-compatible | electric pianos, bells, brass, basses, plucks, glassy pads | 40 | 16 | ALG FB MLVL MRAT MEG VMOD DTUN AEG | Dexed / MSFA restated in C; patches by Felucca and Melodee |
 | **ORACLE** | subtractive analog: 2 oscillators, Poly-Mod, 4-pole ladder | fat polysynth leads, brass, pads, sync sweeps | 24 | up to 8 (5 on one core) | CUT RES TUNE A TUNE B PW A PW B LVL A LVL B | after the Prophet-5; Melodee's Prophet engine, back under its own name |
+| **VA** | subtractive virtual analog: 2 osc + sub, FM/Ring/Sync, 12/24 dB LP/BP/HP, 3 EGs, 2 LFOs | supersaw leads, acid & sub basses, brass, plucks, sync & FM sweeps, warm pads | 16 | 8 | WAVE TUNE DETN SUB TYPE CUT RES FENV | Tessella's own design, inspired by the Synth1 / Nord Lead / fm1-sy1 lineage |
 | **TRIO** | 3-oscillator 8-bit chip synth, ring mod, hard sync, multimode filter | chiptune leads, arps, buzzy basses, chip choirs | 16 | 8 | WAVE INT2 INT3 DTN MODE CUT RES PW | Melodee's own design, in the style of early home-computer sound chips |
 | **PHYS** | physical modelling: modal bodies, strings, drum heads, sympathetic strings | marimba, bells, plucked strings, sitar, hand drums | 17 | 3 | MODEL STRC BRIT DAMP POS ACC BOW EXC | DaisySP (Electrosmith, Emilie Gillet) and Mutable Rings, ported to fixed point |
 | **DRUM** | circuit-modelled drum machine, 8 lanes | TR-808 and TR-909 style kits | 2 (808 KIT, 909 KIT) | 8 lanes | KIT TUNE TONE DECY SNAP ACC KICK DRV | 808 circuits after Werner et al. (DAFx-14, ICMC-SMC 2014); 909 from 9W9 |
@@ -98,6 +99,25 @@ low-pass filter whose cutoff moves with an envelope.
 - The patch is 52 values (the panel's, in the original order); the 8 **MACRO** controls offset it: CUT, RES,
   TUNE A, TUNE B, PW A, PW B, LVL A, LVL B. Cords, motion recording and the HOME knobs move these.
 
+### VA: virtual analog (two oscillators + sub, FM / Ring / Sync, 12 & 24 dB filter)
+
+**Idea.** A punchy, versatile virtual-analog subtractive synth in the Synth1 / Nord Lead / fm1-sy1 lineage, written
+as Tessella's own fixed-point engine (`firmware/src/eng_va.c`) so the 13 generators can drive classic supersaw leads,
+sub & acid basses, sync sweeps, glassy ring-mod bells, and warm pads.
+
+- **Oscillators.** Two polyBLEP-antialiased main oscillators plus a **−1 octave sub oscillator** (`SUB`):
+  - **WAVE** selects 8 dual-oscillator pairings and cross-modulation topologies: `SAW`, `PULSE`, `SW+PL`, `SUPER`
+    (thick detuned supersaw), `TRI`, `FM`, `RING`, and `SYNC` (hard sync of Osc 2 to Osc 1).
+  - **TUNE** offsets Osc 2 by −24..+24 semitones; **DETN** spreads Osc 1/2 in cents (and modulates supersaw/PWM/FM
+    depth); **SUB** mixes the −1 octave sub oscillator.
+- **Filter.** **TYPE** picks between six state-variable modes: `LP24` (cascaded 24 dB/oct ladder-like steep roll-off),
+  `LP12`, `BP12`, `BP24`, `HP12`, and `HP24`, with saturating resonance (`CUT`, `RES`) and bipolar filter envelope
+  depth (`FENV`, −64..+63).
+- **Three envelopes & two LFOs.** Uses the track ADSR for loudness (`EG 1`), a dedicated filter envelope (`EG 2` driven
+  by `FENV`), and a fast pitch / sync-sweep modulation envelope (`EG 3` on sync and punchy bass presets), plus the
+  track LFO (`LFO 1`) and a per-voice PWM / analog-drift LFO (`LFO 2`).
+- **16 factory presets** cover leads, pads, basses, brass, plucks, sync sweeps, FM/ring bells, and classic VA keys.
+
 ### TRIO: an 8-bit chip voice
 
 **Idea.** Three simple oscillators of the kind in early home-computer sound chips, made to interact.
@@ -142,14 +162,14 @@ Physical models are the most expensive per voice, so PHYS plays 3 voices per tra
   patch adds tune, decay and character offsets for each of 16 drum sounds.
 - Hits are one-shots: key release does not end them, and a DRUM track is always POLY with no glide.
 
-## 4. The same knob, five meanings
+## 4. The same knob, six meanings
 
-| Track control | FM6 | ORACLE | TRIO | PHYS | DRUM |
-| --- | --- | --- | --- | --- | --- |
-| ENV / LFO → **FILTER** | modulator level (MLVL) | cutoff | CUT | BRIT | — |
-| ENV / LFO → **SHAPE** | feedback | both pulse widths | pulse width | — | — |
-| Loudness envelope | its own (operator EGs) | its own (amp EG) | track ADSR | track ADSR (on top of the ring-out) | the hit's own decay |
-| HOME knobs 1-4 | MLVL MRAT MEG DTUN | CUT RES TUNE B LVL B | CUT RES PW INT2 | STRC BRIT DAMP POS | TUNE TONE DECY SNAP |
+| Track control | FM6 | ORACLE | VA | TRIO | PHYS | DRUM |
+| --- | --- | --- | --- | --- | --- | --- |
+| ENV / LFO → **FILTER** | modulator level (MLVL) | cutoff | CUT | CUT | BRIT | — |
+| ENV / LFO → **SHAPE** | feedback | both pulse widths | PWM / FM / Sync depth | pulse width | — | — |
+| Loudness envelope | its own (operator EGs) | its own (amp EG) | track ADSR | track ADSR | track ADSR (on top of the ring-out) | the hit's own decay |
+| HOME knobs 1-4 | MLVL MRAT MEG DTUN | CUT RES TUNE B LVL B | CUT RES FENV DETN | CUT RES PW INT2 | STRC BRIT DAMP POS | TUNE TONE DECY SNAP |
 
 ## 5. Inside: the engine contract (`engine_t`, `core.h`)
 
@@ -179,7 +199,7 @@ released when the track switches engine, so only the engines in use cost RAM.
    ENG_MINE = { ... }`. Keep the DSP in fixed point or plain float without 64-bit division (the device's libgcc
    has none); anything placed in `.audio_text` needs `aligned(16)`.
 2. **`#include` it in `engines.c`** next to the others.
-3. **Give it a new index at the end of `ENGINES[]`** (22 today) and raise `NENGINES` in `core.h`. Never reorder or
+3. **Give it a new index at the end of `ENGINES[]`** (23 today) and raise `NENGINES` in `core.h`. Never reorder or
    reuse an index: projects, user presets and the Sound Editor protocol store engine numbers. Retired engines
    keep their slot as `ENG_RETIRED` for this reason.
 4. **Show it:** add the index to `ENGINE_ORDER` (the browsing order) and update `NENG_SHOWN` / `ENG_BUILT` in
@@ -202,7 +222,7 @@ released when the track switches engine, so only the engines in use cost RAM.
 | 7 | WHEEL (legacy builds only) | | 19 | **ORACLE** |
 | 8 | retired (GRAIN) | | 20 | reserved (Prophet user bank) |
 | 9 | **PHYS** | | 21 | retired (MACRO) |
-| 10 | **DRUM** | | 22+ | yours |
-| 11 | NOISE (legacy builds only) | | | |
+| 10 | **DRUM** | | 22 | **VA** |
+| 11 | NOISE (legacy builds only) | | 23+ | yours |
 
 A project naming a retired engine loads FM6 in its place (`ENGI_FALLBACK`).

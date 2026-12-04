@@ -10,7 +10,8 @@ Defined in `web/sim/sim.c` (in `engine/tessella-engine-source.zip`), these C exp
 | `web_render(n)` | Renders `n` stereo samples (`128` in AudioWorklet) and advances `web_ms()` UI/control timers. |
 | `web_out_l()` / `web_out_r()` | Returns byte pointers in WASM linear memory to `Float32Array(n)` Left/Right audio buffers. |
 | `web_stems_enable(on)` / `web_out_stem(tr)` | Enables sample-accurate 4-track pre-master stem capture (`mix.c` `track_capture`) and returns `Float32Array(n)` pointer for track `tr` (`0..3`). |
-| `web_track_engine_name(tr)` | Returns null-terminated engine name string (`FM6`, `ORACLE`, `TRIO`, `PHYS`, `DRUM`) for track `tr`. |
+| `web_track_engine_name(tr)` | Returns null-terminated engine name string (`FM6`, `ORACLE`, `VA`, `TRIO`, `PHYS`, `DRUM`) for track `tr`. |
+| `web_pair_state()` / `web_pair_get(p)` / `web_pair_set(p, m)` | Reads or sets Track Pairing mode (`0=OFF`, `1=DOUBLE`, `2=SPLIT`) for pair `0` (`T1+T2`) or `1` (`T3+T4`). |
 | `web_buttons(mask)` | Sets 14-bit held button bitmask (`FX=1<<0`, `SCL=1<<1`, ..., `PLAY=1<<10`, `REC=1<<11`, `OCT-=1<<12`, `OCT+=1<<13`). |
 | `web_keys(mask)` | Sets 27-bit held mini-keyboard bitmask. |
 | `web_enc(role, delta)` | Turns encoder `role` (`0..6`) by signed integer detents `delta`. |

@@ -53,7 +53,7 @@ node bin/compose_song.mjs first_light.mjs --tsp first-light.tsp --wav first-ligh
 Each of the four tracks plays one sound: an **engine** and one of its **presets**, then shaped with parameters.
 
 ```bash
-node bin/compose_song.mjs --sounds                        # every ENGINE/PRESET (FM6, ORACLE, TRIO, PHYS, DRUM)
+node bin/compose_song.mjs --sounds                        # every ENGINE/PRESET (FM6, ORACLE, VA, TRIO, PHYS, DRUM)
 node bin/compose_song.mjs --params                        # every parameter: name, track or global, default, range
 node bin/compose_song.mjs --params FILTER                 # only those named ...FILTER...
 node bin/compose_song.mjs --describe tunes/cedar-rain.tsp # read any .tsp back into an editable SONG SPEC
@@ -65,7 +65,7 @@ You can also mix step-sequenced tracks with Tessella's generative engines (`gene
 To design a sound by ear, with every operator and envelope, use the
 [Sound Editor](https://stephenwil.github.io/tessella-showcase/editor/). It also imports Yamaha DX7 `.syx` banks.
 
-For how the five engines work under the hood — signal flow, voice budget, parameter tables and how to add a new engine
+For how the six engines work under the hood — signal flow, voice budget, parameter tables and how to add a new engine
 in C — see [docs/SOUND_ENGINES.md](docs/SOUND_ENGINES.md) and the
 [Sound Engines Infographic](docs/sound_engines_infographic.html) ([PNG](docs/sound_engines_infographic.png)).
 

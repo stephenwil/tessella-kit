@@ -37,9 +37,11 @@ for (const f of fs.readdirSync(path.join(ROOT, "songs")).filter((f) => f.endsWit
 
 // 2. the CLI: sounds, parameters, --describe, a WAV and a link to the public Studio
 const sounds = run("bin/compose_song.mjs", "--sounds").stdout;
-ok(["FM6", "ORACLE", "TRIO", "PHYS", "DRUM"].every((e) => new RegExp(`^${e}$`, "m").test(sounds)), "--sounds lists the five engines");
+ok(["FM6", "ORACLE", "VA", "TRIO", "PHYS", "DRUM"].every((e) => new RegExp(`^${e}$`, "m").test(sounds)), "--sounds lists the six engines");
 ok(/^VOICE MODE\s+track\s+default POLY\s+POLY \| MONO \| LEG \| UNI$/m.test(run("bin/compose_song.mjs", "--params", "VOICE MODE").stdout),
   "--params shows a parameter's values");
+ok(/^PAIR 1-2\s+global\s+default OFF\s+OFF \| DOUBLE \| SPLIT$/m.test(run("bin/compose_song.mjs", "--params", "PAIR").stdout),
+  "--params shows track pairing modes (OFF | DOUBLE | SPLIT)");
 const descOut = path.join(tmp, "cedar_desc.mjs");
 const dRes = run("bin/compose_song.mjs", "--describe", "tunes/cedar-rain.tsp", "--out", descOut);
 const dBuild = dRes.status === 0 ? run("bin/compose_song.mjs", descOut, "--seconds", "1") : { status: 1, stdout: "" };
