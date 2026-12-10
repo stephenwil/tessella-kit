@@ -7,11 +7,11 @@
 <style>
   :root {
     --bg: #0f1117; --panel: #171a23; --line: #2a2f3d; --ink: #e8eaf0; --dim: #9aa1b2;
-    --fm6: #ff7a45; --oracle: #b48cff; --trio: #3ddc97; --phys: #4cc3ff; --drum: #ffd23f;
+    --fm6: #ff7a45; --oracle: #b48cff; --trio: #3ddc97; --phys: #4cc3ff; --drum: #ffd23f; --va: #ff5fa2;
   }
   @media (prefers-color-scheme: light) {
     :root { --bg: #f6f6f3; --panel: #ffffff; --line: #d9dbe2; --ink: #1b1e27; --dim: #5d6475;
-            --fm6: #d9541a; --oracle: #7b4fd6; --trio: #12a26a; --phys: #1683c2; --drum: #b38a00; }
+            --fm6: #d9541a; --oracle: #7b4fd6; --trio: #12a26a; --phys: #1683c2; --drum: #b38a00; --va: #c2185b; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -55,7 +55,7 @@
 <body>
 <main>
   <h1>Tessella's sound engines</h1>
-  <p class="lede">Each of the four tracks picks one <b>engine</b> and one of its presets. The sequencer decides <i>which</i> notes play and when; the engine decides <i>what they sound like</i>. Five engines, 99 factory presets, one shared contract.</p>
+  <p class="lede">Each of the four tracks picks one <b>engine</b> and one of its presets. The sequencer decides <i>which</i> notes play and when; the engine decides <i>what they sound like</i>. Six engines, 115 factory presets, one shared contract.</p>
 
   <h2>Where the engine sits: from a note to your speakers</h2>
   <div class="panel">
@@ -63,8 +63,8 @@
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
         <linearGradient id="eng" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="var(--fm6)"/><stop offset=".25" stop-color="var(--oracle)"/><stop offset=".5" stop-color="var(--trio)"/>
-          <stop offset=".75" stop-color="var(--phys)"/><stop offset="1" stop-color="var(--drum)"/>
+          <stop offset="0" stop-color="var(--fm6)"/><stop offset=".2" stop-color="var(--oracle)"/><stop offset=".4" stop-color="var(--va)"/>
+          <stop offset=".6" stop-color="var(--trio)"/><stop offset=".8" stop-color="var(--phys)"/><stop offset="1" stop-color="var(--drum)"/>
         </linearGradient>
       </defs>
       <g style="color: var(--dim)" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)">
@@ -87,8 +87,8 @@
       <text x="275" y="130" text-anchor="middle" font-size="12" class="dimt">ADSR · LFO · glide</text>
       <text x="275" y="146" text-anchor="middle" font-size="12" class="dimt">shared budget: 16</text>
       <text x="495" y="78" text-anchor="middle" font-weight="800" font-size="17">ENGINE</text>
-      <text x="495" y="102" text-anchor="middle" font-size="12.5"><tspan fill="var(--fm6)">FM6</tspan> · <tspan fill="var(--oracle)">ORACLE</tspan> · <tspan fill="var(--trio)">TRIO</tspan></text>
-      <text x="495" y="120" text-anchor="middle" font-size="12.5"><tspan fill="var(--phys)">PHYS</tspan> · <tspan fill="var(--drum)">DRUM</tspan></text>
+      <text x="495" y="102" text-anchor="middle" font-size="12.5"><tspan fill="var(--fm6)">FM6</tspan> · <tspan fill="var(--oracle)">ORACLE</tspan> · <tspan fill="var(--va)">VA</tspan></text>
+      <text x="495" y="120" text-anchor="middle" font-size="12.5"><tspan fill="var(--trio)">TRIO</tspan> · <tspan fill="var(--phys)">PHYS</tspan> · <tspan fill="var(--drum)">DRUM</tspan></text>
       <text x="495" y="146" text-anchor="middle" font-size="12" class="dimt">note_on() once per note</text>
       <text x="495" y="162" text-anchor="middle" font-size="12" class="dimt">render() fills the samples</text>
       <text x="715" y="92" text-anchor="middle" font-weight="700">Track</text>
@@ -105,7 +105,8 @@
     </svg>
   </div>
 
-  <h2>The five engines</h2>
+  <h2>The six engines</h2>
+  <p class="lede">Every engine has exactly <b>8 EDIT controls</b> (two pages of four); the <b>bold</b> ones sit on the four HOME knobs, and each ring shows the control's default. Around every engine sits the same track layer: ADSR, LFO, voice mode, glide, level, pan and three effect sends.</p>
   <div class="grid">
     <section class="card" style="--c: var(--fm6)">
       <h3>FM6</h3>
@@ -152,6 +153,29 @@
         <div class="knob"><i style="--a:45%"></i>PW A</div><div class="knob"><i style="--a:45%"></i>PW B</div><div class="knob"><i style="--a:70%"></i>LVL A</div><div class="knob home"><i style="--a:55%"></i>LVL B</div>
       </div>
       <div class="origin">Melodee 1.4's Prophet engine, back under its own name with its own sounds · filter LATE or EARLY</div>
+    </section>
+
+    <section class="card" style="--c: var(--va)">
+      <h3>VA</h3>
+      <div class="kind">Virtual analog · two oscillators + sub</div>
+      <svg viewBox="0 0 300 100" aria-label="Oscillators 1 and 2 and a sub oscillator into a switchable filter and amp; FM, ring and sync between the oscillators">
+        <g fill="none" stroke="var(--va)" stroke-width="2">
+          <rect x="6" y="8" width="54" height="22" rx="5"/><rect x="6" y="40" width="54" height="22" rx="5"/><rect x="6" y="72" width="54" height="20" rx="5"/>
+          <rect x="150" y="28" width="86" height="42" rx="6" fill="var(--va)" fill-opacity=".22"/><rect x="254" y="36" width="40" height="26" rx="5"/>
+          <path d="M60 19 L150 40 M60 51 H150 M60 82 H128 L150 58 M236 49 H254"/>
+          <path d="M33 40 V30" stroke-dasharray="3 3"/>
+        </g>
+        <g font-size="10" text-anchor="middle"><text x="33" y="23">OSC 1</text><text x="33" y="55">OSC 2</text><text x="33" y="86">SUB −1 oct</text>
+          <text x="193" y="45">LP · BP · HP</text><text x="193" y="59">12 / 24 dB</text><text x="274" y="53">amp</text></g>
+        <text x="66" y="68" font-size="9" class="dimt">FM · RING · SYNC</text>
+      </svg>
+      <p>The classic synth recipe: <b>saw, pulse or super-saw</b> through a filter that the filter envelope (FENV) sweeps open. OSC 2 can FM, ring-modulate or hard-sync OSC 1 for bells and tearing leads.</p>
+      <div class="stats"><span class="stat"><b>16</b> presets</span><span class="stat"><b>8</b> voices</span><span class="stat">3 envelopes · 2 LFOs</span><span class="stat">analog drift</span></div>
+      <div class="knobs">
+        <div class="knob"><i style="--a:0%"></i>WAVE</div><div class="knob"><i style="--a:50%"></i>TUNE</div><div class="knob home"><i style="--a:13%"></i>DETN</div><div class="knob"><i style="--a:25%"></i>SUB</div>
+        <div class="knob"><i style="--a:0%"></i>TYPE</div><div class="knob home"><i style="--a:69%"></i>CUT</div><div class="knob home"><i style="--a:16%"></i>RES</div><div class="knob home"><i style="--a:69%"></i>FENV</div>
+      </div>
+      <div class="origin">Tessella's own design, after the Synth1 / Nord Lead / fm1-sy1 family · added December 2026</div>
     </section>
 
     <section class="card" style="--c: var(--trio)">
@@ -223,16 +247,6 @@
       </div>
       <div class="origin">808 after Werner et al. (DAFx-14, ICMC-SMC 2014) and the service notes · 909 from 9W9</div>
     </section>
-
-    <section class="card" style="--c: var(--dim)">
-      <h3 style="color: var(--ink)">Reading the cards</h3>
-      <div class="kind">What the knob rows mean</div>
-      <p>Every engine has exactly <b>8 EDIT controls</b> (two pages of four). The <b>bold</b> ones are on the four HOME knobs. The rings show each control's default.</p>
-      <p>Around every engine sits the same track layer: ADSR, LFO, voice mode, glide, level, pan and three effect sends.</p>
-      <div class="legend">
-        <span style="--c: var(--fm6)">FM6</span><span style="--c: var(--oracle)">ORACLE</span><span style="--c: var(--trio)">TRIO</span><span style="--c: var(--phys)">PHYS</span><span style="--c: var(--drum)">DRUM</span>
-      </div>
-    </section>
   </div>
 
   <h2>Shared voices: 16 units for the whole song</h2>
@@ -241,7 +255,7 @@
       <g font-size="12.5">
         <text x="0" y="22" font-weight="700">What one voice costs</text>
         <rect x="200" y="8" width="40" height="20" rx="4" fill="var(--fm6)"/><text x="250" y="23">FM6 · 1 unit</text>
-        <rect x="380" y="8" width="40" height="20" rx="4" fill="var(--trio)"/><rect x="424" y="8" width="40" height="20" rx="4" fill="var(--trio)"/><text x="474" y="23">TRIO, PHYS, DRUM … · 2 units</text>
+        <rect x="380" y="8" width="40" height="20" rx="4" fill="var(--trio)"/><rect x="424" y="8" width="40" height="20" rx="4" fill="var(--trio)"/><text x="474" y="23">VA, TRIO, PHYS, DRUM · 2 units</text>
         <rect x="700" y="8" width="40" height="20" rx="4" fill="var(--oracle)"/><rect x="744" y="8" width="40" height="20" rx="4" fill="var(--oracle)"/><rect x="788" y="8" width="40" height="20" rx="4" fill="var(--oracle)"/><text x="838" y="23">ORACLE (one core) · 3</text>
       </g>
       <g id="budget">
@@ -251,13 +265,13 @@
     </svg>
   </div>
 
-  <h2>The same knob, five meanings</h2>
+  <h2>The same knob, six meanings</h2>
   <div class="panel">
     <table>
-      <tr><th>Track control</th><th style="color:var(--fm6)">FM6</th><th style="color:var(--oracle)">ORACLE</th><th style="color:var(--trio)">TRIO</th><th style="color:var(--phys)">PHYS</th><th style="color:var(--drum)">DRUM</th></tr>
-      <tr><td class="e">ENV / LFO → FILTER</td><td>modulator level (brightness)</td><td>cutoff</td><td>CUT</td><td>BRIT</td><td>—</td></tr>
-      <tr><td class="e">ENV / LFO → SHAPE</td><td>feedback</td><td>both pulse widths</td><td>pulse width</td><td>—</td><td>—</td></tr>
-      <tr><td class="e">Loudness envelope</td><td>its own operator envelopes</td><td>its own amp envelope</td><td>track ADSR</td><td>track ADSR on the ring-out</td><td>each hit's own decay</td></tr>
+      <tr><th>Track control</th><th style="color:var(--fm6)">FM6</th><th style="color:var(--oracle)">ORACLE</th><th style="color:var(--va)">VA</th><th style="color:var(--trio)">TRIO</th><th style="color:var(--phys)">PHYS</th><th style="color:var(--drum)">DRUM</th></tr>
+      <tr><td class="e">ENV / LFO → FILTER</td><td>modulator level (brightness)</td><td>cutoff</td><td>CUT</td><td>CUT</td><td>BRIT</td><td>—</td></tr>
+      <tr><td class="e">ENV / LFO → SHAPE</td><td>feedback</td><td>both pulse widths</td><td>PWM / FM / sync depth</td><td>pulse width</td><td>—</td><td>—</td></tr>
+      <tr><td class="e">Loudness envelope</td><td>its own operator envelopes</td><td>its own amp envelope</td><td>track ADSR</td><td>track ADSR</td><td>track ADSR on the ring-out</td><td>each hit's own decay</td></tr>
     </table>
   </div>
 
@@ -294,8 +308,8 @@
   <h2>Adding your own engine</h2>
   <div class="steps">
     <div class="step"><b>Write <code>eng_mine.c</code></b><code>note_on</code>, <code>render</code>, a preset table and <code>ENG_MINE</code>. No 64-bit division (the device can't).</div>
-    <div class="step"><b>Include it</b>in <code>engines.c</code>, beside the other five.</div>
-    <div class="step"><b>Append a number</b>at the end of <code>ENGINES[]</code> (22 today), raise <code>NENGINES</code>. Never reorder: songs store these numbers.</div>
+    <div class="step"><b>Include it</b>in <code>engines.c</code>, beside the other six.</div>
+    <div class="step"><b>Append a number</b>at the end of <code>ENGINES[]</code> (23 today), raise <code>NENGINES</code>. Never reorder: songs store these numbers.</div>
     <div class="step"><b>Show it</b>add it to <code>ENGINE_ORDER</code>; update <code>NENG_SHOWN</code> and <code>ENG_BUILT</code>.</div>
     <div class="step"><b>Give it memory</b>if a track needs state beyond the voice: a case in <code>eng_state_size</code>.</div>
     <div class="step"><b>Make it speak</b>new labels in <code>words.tsv</code> for the screen reader; help text for each control.</div>

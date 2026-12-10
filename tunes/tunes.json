@@ -114,6 +114,43 @@
       "banner": "thumbs/afterglow-signal-wide.svg"
     },
     {
+      "id": "scarlet-run",
+      "name": "SCARLET RUN",
+      "file": "scarlet-run.tsp",
+      "author": "Tessella Studio (composed with the compose tools)",
+      "collection": "Custom Studio",
+      "isCustom": true,
+      "genre": "Synthwave / Night Drive",
+      "bpm": 104,
+      "scale": "A Minor",
+      "accent": "#ff3d6e",
+      "engines": [
+        "VA",
+        "VA",
+        "VA",
+        "DRUM"
+      ],
+      "generators": [
+        "STEP",
+        "STEP",
+        "STEP",
+        "STEP"
+      ],
+      "tags": [
+        "synthwave",
+        "va",
+        "supersaw",
+        "split",
+        "stereo",
+        "composed",
+        "song"
+      ],
+      "desc": "An original night-drive synthwave piece made to show off the VA engine: a singing VA lead doubled by a super-saw, the two split hard left and right by track pairing, over a rolling acid bass and an 808 kit. Intro, verses, soaring choruses and an ending, played as a SONG.",
+      "knobs": "T1 and T2 are paired (PAIR 1-2 SPLIT): T2 plays T1's notes. Set the pairing to DOUBLE to hear them centred, or OFF to hear the lead alone.",
+      "cover": "thumbs/scarlet-run.svg",
+      "banner": "thumbs/scarlet-run-wide.svg"
+    },
+    {
       "id": "still-tide",
       "name": "STILL TIDE",
       "file": "still-tide.tsp",

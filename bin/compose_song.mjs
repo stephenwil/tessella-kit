@@ -70,6 +70,7 @@ for (const t of report.tracks) {
   console.log(`${t.track}  ${(t.sound || "").padEnd(18)} ${gen}${Object.entries(t.patterns).map(([k, n]) => `${k}:${n}`).join(" ")}`);
 }
 console.log(`SONG ${report.song_rows} rows, ${report.tempo} BPM, "${report.name}"`);
+for (const w of report.warnings || []) console.warn(`warning: ${w}`);
 
 // the record as a share link / .tsp keeps it: capture now (before playing moves the banks)
 const n = x.web_song_get();

@@ -54,6 +54,10 @@ export default {
 | `tracks[i].patterns` | banks `A`..`H`: a string of steps, or `{ steps, div }` |
 | `song` | up to 16 rows; each is a bank letter per track, then an optional repeat `x2`..`x16`. `"AB"` is short for `"ABBB"` (the last letter fills the rest) |
 
+**A row lasts as long as T1's bank.** The sequencer moves to the next row when T1's bank ends, so if T1 rests while
+the others play a 4-bar intro, give T1 a 4-bar bank of rests (`. . .` × 64), not a 1-bar one, or the intro is cut to one
+bar. The compose tools warn about this (`warnings` in the report, `warning:` lines from the CLI).
+
 Without `song`, the tracks loop bank A (and generative tracks run continuously).
 
 ## Generator settings
