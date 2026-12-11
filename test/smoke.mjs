@@ -120,8 +120,8 @@ ok(bad, "share links refuse bytes that are not a song");
 
 // 6. the catalog: every tune and cover is there
 const cat = JSON.parse(fs.readFileSync(path.join(ROOT, "tunes/tunes.json"), "utf8")).tunes;
-ok(cat.length === 12 && cat.every((t) => fs.existsSync(path.join(ROOT, "tunes", t.file)) && fs.existsSync(path.join(ROOT, "tunes", t.cover))),
-  "tunes.json: 12 tunes, each with its file and cover");
+ok(cat.length === 13 && cat.every((t) => fs.existsSync(path.join(ROOT, "tunes", t.file)) && fs.existsSync(path.join(ROOT, "tunes", t.cover))),
+  "tunes.json: 13 tunes, each with its file and cover");
 
 // 7. the MCP server: its self-test, then a session over stdio
 {

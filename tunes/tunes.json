@@ -151,6 +151,44 @@
       "banner": "thumbs/scarlet-run-wide.svg"
     },
     {
+      "id": "velvet-hours",
+      "name": "VELVET HOURS",
+      "file": "velvet-hours.tsp",
+      "author": "Tessella Studio (composed with the compose tools)",
+      "collection": "Custom Studio",
+      "isCustom": true,
+      "genre": "Dark Synth-Pop",
+      "bpm": 112,
+      "scale": "G Minor",
+      "accent": "#8f7bff",
+      "engines": [
+        "PHYS",
+        "VA",
+        "VA",
+        "DRUM"
+      ],
+      "generators": [
+        "STEP",
+        "STEP",
+        "STEP",
+        "STEP"
+      ],
+      "tags": [
+        "synth-pop",
+        "80s",
+        "dark",
+        "strings",
+        "pluck",
+        "echo",
+        "composed",
+        "song"
+      ],
+      "desc": "An original dark synth-pop piece in the late-80s style: a driving eighth-note bass, four-on-the-floor 909 drums, string-machine chords and a sparse plucked lead with a long echo. Intro, verses, choruses, a quiet break and an ending, played as a SONG.",
+      "knobs": "Turn T1's FX SEND 2 (the echo) up for a wider, more haunted lead, or down for a dry pluck. The strings' ENV ATTACK sets how slowly each chord swells in.",
+      "cover": "thumbs/velvet-hours.svg",
+      "banner": "thumbs/velvet-hours-wide.svg"
+    },
+    {
       "id": "still-tide",
       "name": "STILL TIDE",
       "file": "still-tide.tsp",

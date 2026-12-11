@@ -109,8 +109,8 @@ parameters, patterns, songs and slots.
 | `lib/tessella_thumbnail.mjs` | a song's cover (SVG) drawn from its music: `node lib/tessella_thumbnail.mjs song.tsp --out cover.svg` |
 | `mcp/tessella_mcp_server.mjs` | the MCP server |
 | `docs/` | song spec, MCP tool list, engine exports, sound engines technical guide and infographic |
-| `songs/` | IRON COMET, SOFT LANTERN, AFTERGLOW SIGNAL and SCARLET RUN as song files |
-| `tunes/` | the twelve showcase tunes as `.tsp` files, their catalog (`tunes.json`) and covers |
+| `songs/` | IRON COMET, SOFT LANTERN, AFTERGLOW SIGNAL, SCARLET RUN and VELVET HOURS as song files |
+| `tunes/` | the thirteen showcase tunes as `.tsp` files, their catalog (`tunes.json`) and covers |
 | `engine/` | the sound engine (`melodee.wasm`) and its complete source code |
 | `test/smoke.mjs` | `node test/smoke.mjs`: everything above, checked |
 
@@ -118,7 +118,7 @@ parameters, patterns, songs and slots.
 
 - **The kit's own code, docs and songs** are **MIT** ([`LICENSE`](LICENSE), Copyright (c) 2026 Stephen Wilson).
   That covers `bin/`, `lib/`, `mcp/`, `songs/`, `docs/` and `test/`, plus the tunes IRON COMET, SOFT LANTERN,
-  AFTERGLOW SIGNAL and SCARLET RUN and all the covers.
+  AFTERGLOW SIGNAL, SCARLET RUN and VELVET HOURS and all the covers.
 - **The sound engine** (`engine/melodee.wasm`) is free software under the **GNU General Public License, version 3
   only** ([`engine/LICENSE-GPL-3.0.txt`](engine/LICENSE-GPL-3.0.txt)). It is a modified version of
   [Tessera](https://github.com/Rastapopolix/tessera) (Theo Dainis), [Melodee](https://github.com/keremimo/melodee)
