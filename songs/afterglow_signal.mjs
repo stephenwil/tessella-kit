@@ -44,6 +44,8 @@ export default {
   name: "AFTERGLOW SIGNAL",
   tempo: 95,
   globals: {
+    "FX MODE": "SPLIT",                                   // a send per effect: FX SEND -> echo, FX SEND 2 -> reverb
+                                                          // (in CHAIN, FX SEND 2 was ignored: no reverb reached the mix)
     "SEND FX 1 TYPE": "ECHO", "SEND FX 1 RATE": 52, "SEND FX 1 CHARACTER": 34,
     "SEND FX 2 TYPE": "REVERB", "SEND FX 2 CHARACTER": 78,
     "FX RETURN": 88,

@@ -37,14 +37,16 @@ export default {
   name: "VELVET HOURS",
   tempo: 112,
   globals: {
-    "SEND FX 1 TYPE": "REVERB", "SEND FX 1 CHARACTER": 84,
+    "FX MODE": "SPLIT",                                   // a send per effect: FX SEND -> reverb, FX SEND 2 -> echo
+                                                          // (CHAIN would run the reverb into the mono echo: no stereo)
+    "SEND FX 1 TYPE": "REVERB", "SEND FX 1 RATE": 100, "SEND FX 1 CHARACTER": 96,
     "SEND FX 2 TYPE": "ECHO", "SEND FX 2 RATE": 64, "SEND FX 2 CHARACTER": 50,
-    "FX RETURN": 94,
+    "FX RETURN": 120,
   },
   tracks: [
     { // T1: the plucked lead, sparse, with a long echo tail
       sound: "PHYS/PLUCK",
-      params: { LEVEL: 108, "VOICE MODE": "MONO", "FX SEND": 38, "FX SEND 2": 48 },
+      params: { LEVEL: 108, "VOICE MODE": "MONO", "FX SEND": 90, "FX SEND 2": 48 },
       patterns: {
         // verse over Gm | Eb | Bb | F: short phrases with room for the echo to answer
         A: join(
@@ -70,7 +72,8 @@ export default {
     },
     { // T2: string-machine chords, slow to swell and slow to fade
       sound: "VA/AIR STRINGS",
-      params: { LEVEL: 102, "VOICE MODE": "POLY", "ENV ATTACK": 48, "ENV RELEASE": 80, "FX SEND": 52 },
+      params: { LEVEL: 112, "VOICE MODE": "POLY", "ENV ATTACK": 48, "ENV RELEASE": 80, "FX SEND": 90,
+                "FX 1 TYPE": "CHORUS", "FX 1 MIX": 96 },
       patterns: {
         A: join(hold(GM), hold(EB), hold(BB), hold(F)),
         B: join(hold(CM, "!"), hold(GM), hold(EB, "!"), hold(D)),
@@ -91,7 +94,7 @@ export default {
     },
     { // T4: drums
       sound: "DRUM/909 KIT",
-      params: { LEVEL: 104, "FX SEND": 18 },
+      params: { LEVEL: 104, "FX SEND": 30 },
       patterns: {
         A: join(drums.verse, drums.verse, drums.verse, drums.verseFill),
         B: join(drums.chorus, drums.chorus, drums.chorus, drums.chorusFill),

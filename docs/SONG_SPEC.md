@@ -54,6 +54,12 @@ export default {
 | `tracks[i].patterns` | banks `A`..`H`: a string of steps, or `{ steps, div }` |
 | `song` | up to 16 rows; each is a bank letter per track, then an optional repeat `x2`..`x16`. `"AB"` is short for `"ABBB"` (the last letter fills the rest) |
 
+**Send effects: use `"FX MODE": "SPLIT"` for separate sends.** In the default `CHAIN` mode every track has one
+send (`FX SEND`), and it runs through SEND FX 1, 2 and 3 in a row: `FX SEND 2` and `FX SEND 3` do nothing, and a
+`REVERB` before an `ECHO` comes out mono and faint (the echo has one channel). With `"FX MODE": "SPLIT"` in
+`globals`, `FX SEND` feeds SEND FX 1, `FX SEND 2` feeds SEND FX 2 and so on, each in stereo. `compose()` warns
+about both traps. For width, a `CHORUS` insert (`"FX 1 TYPE": "CHORUS", "FX 1 MIX": 96`) suits pads and strings.
+
 **A row lasts as long as T1's bank.** The sequencer moves to the next row when T1's bank ends, so if T1 rests while
 the others play a 4-bar intro, give T1 a 4-bar bank of rests (`. . .` × 64), not a 1-bar one, or the intro is cut to one
 bar. The compose tools warn about this (`warnings` in the report, `warning:` lines from the CLI).

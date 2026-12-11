@@ -33,15 +33,17 @@ export default {
   name: "SCARLET RUN",
   tempo: 104,
   globals: {
+    "FX MODE": "SPLIT",                                   // a send per effect: FX SEND -> reverb, FX SEND 2 -> echo
+                                                          // (CHAIN would run the reverb into the mono echo: no stereo)
     "PAIR 1-2": "SPLIT",                                  // T1 hard left, T2 hard right, T2 mirrors T1
-    "SEND FX 1 TYPE": "REVERB", "SEND FX 1 CHARACTER": 78,
+    "SEND FX 1 TYPE": "REVERB", "SEND FX 1 RATE": 100, "SEND FX 1 CHARACTER": 90,
     "SEND FX 2 TYPE": "ECHO", "SEND FX 2 RATE": 64, "SEND FX 2 CHARACTER": 42,
-    "FX RETURN": 92,
+    "FX RETURN": 120,
   },
   tracks: [
     { // T1: the lead (left)
       sound: "VA/SCARLET LEAD",
-      params: { LEVEL: 110, "VOICE MODE": "LEG", GLIDE: 4, "FX SEND": 34, "FX SEND 2": 30, "PATTERN GATE": 105 },
+      params: { LEVEL: 110, "VOICE MODE": "LEG", GLIDE: 4, "FX SEND": 80, "FX SEND 2": 30, "PATTERN GATE": 105 },
       patterns: {
         // verse: a call that climbs and settles, over Am | F | C | G
         A: join(
@@ -61,7 +63,7 @@ export default {
     },
     { // T2: the double (right): its own pattern stays silent, PAIR 1-2 feeds it T1's notes
       sound: "VA/SUPER SAW",
-      params: { LEVEL: 113, "VOICE MODE": "MONO", "FX SEND": 40, "PATTERN GATE": 105 },
+      params: { LEVEL: 113, "VOICE MODE": "MONO", "FX SEND": 80, "PATTERN GATE": 105 },
       patterns: { H: rest(16) },
     },
     { // T3: bass
@@ -76,7 +78,7 @@ export default {
     },
     { // T4: drums
       sound: "DRUM/808 KIT",
-      params: { LEVEL: 104, "FX SEND": 22 },
+      params: { LEVEL: 104, "FX SEND": 30 },
       patterns: {
         A: join(drums.verse, drums.verse, drums.verse, drums.verseFill),
         B: join(drums.chorus, drums.chorus, drums.chorus, drums.chorusFill),
