@@ -7,7 +7,7 @@ A **sound engine** is the part of Tessella that turns a note into audio. Each of
 and one of its presets. The sequencer and generators decide *which* notes play and *when*; the engine decides
 *what they sound like*.
 
-## 1. The seven engines at a glance
+## 1. The eight engines at a glance
 
 | Engine | Kind of synthesis | Sounds like | Presets | Voices per track | Its 8 EDIT controls | Comes from |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -15,6 +15,7 @@ and one of its presets. The sequencer and generators decide *which* notes play a
 | **ORACLE** | subtractive analog: 2 oscillators, Poly-Mod, 4-pole ladder | fat polysynth leads, brass, pads, sync sweeps | 24 | up to 8 (5 on one core) | CUT RES TUNE A TUNE B PW A PW B LVL A LVL B | after the Prophet-5; Melodee's Prophet engine, back under its own name |
 | **VA** | subtractive virtual analog: 2 osc + sub, FM/Ring/Sync, 12/24 dB LP/BP/HP, 3 EGs, 2 LFOs | supersaw leads, acid & sub basses, brass, plucks, sync & FM sweeps, warm pads | 16 | 8 | WAVE TUNE DETN SUB TYPE CUT RES FENV | Tessella's own design, inspired by the Synth1 / Nord Lead / fm1-sy1 lineage |
 | **MACRO** | 24-model macro oscillator (Mutable Instruments Plaits, full Orange/Green/Red banks) | 6-op FM, wave terrain, string machine, chiptune, VA/VCF, waveshaper, formant, wavetable, chords, choir/speech, swarm, particle, pluck, modal bell, analog drums | 24 | 8 | MODEL HARM TIMBR MORPH DECAY COLOR HIT AUX | Mutable Instruments Plaits by Emilie Gillet (MIT), wrapped in an 8-voice polyphonic C++ pool |
+| **PRISM** | true-stereo 7-voice unison morphing wavetable (8 mipmapped banks, 24 dB stereo SVF, sub, drift) | widescreen cinema pads, glass keys/plucks, velvet choirs, organ beds, liquid acid basses, chrome bells, cyber textures | 20 | 8 | TABLE POS UNIS SUB CUT RES FENV DRIFT | Tessella's own browser-power true-stereo wavetable engine (`eng_prism.c`) |
 | **TRIO** | 3-oscillator 8-bit chip synth, ring mod, hard sync, multimode filter | chiptune leads, arps, buzzy basses, chip choirs | 16 | 8 | WAVE INT2 INT3 DTN MODE CUT RES PW | Melodee's own design, in the style of early home-computer sound chips |
 | **PHYS** | physical modelling: modal bodies, strings, drum heads, sympathetic strings | marimba, bells, plucked strings, sitar, hand drums | 17 | 3 | MODEL STRC BRIT DAMP POS ACC BOW EXC | DaisySP (Electrosmith, Emilie Gillet) and Mutable Rings, ported to fixed point |
 | **DRUM** | circuit-modelled drum machine, 8 lanes | TR-808 and TR-909 style kits | 2 (808 KIT, 909 KIT) | 8 lanes | KIT TUNE TONE DECY SNAP ACC KICK DRV | 808 circuits after Werner et al. (DAFx-14, ICMC-SMC 2014); 909 from 9W9 |
@@ -31,13 +32,14 @@ and one of its presets. The sequencer and generators decide *which* notes play a
         │  per voice: ADSR, LFO, pitch (vmod_t)
         ▼
  ENGINE  note_on() once per note, render() fills the voice's samples      ◄── this document
-        │  sum of the track's voices
+        │  sum of the track's voices (mono or true stereo for PRISM)
         ▼
  track (mix.c): optional stereo insert → LEVEL, PAN, spread → FX SEND 1/2/3
         │                                                     │
         ▼                                                     ▼
  master mix  ◄────────────── FX RETURN ◄──── send effects 1..3 (OFF PHASER WIDTH FORMANT TAPE
-        │                                                     SPIT ECHO ROOM REVERB CHORUS FILTER)
+        │                                                     SPIT ECHO ROOM REVERB CHORUS FILTER
+        │                                                     HALL SHIMMER DELAY)
         ▼
  DC filter, limiter, soft clip → 44.1 kHz stereo out (AudioWorklet in the browser)
 ```
@@ -142,6 +144,29 @@ cleanly alongside other tracks within the standard 16-unit budget).
 - **24 factory presets** give every single Plaits model its own polyphonic starting point (`INIT MACRO` through
   `METAL HAT`).
 
+### PRISM: stereo unison morphing wavetable synthesizer
+
+**Idea.** A modern browser-class polyphonic stereo wavetable synth (`firmware/src/eng_prism.c`, built into the
+web/studio WASM build via `MELODEE_PRISM=1`) with **8 curated 8-frame band-limited wavetable banks**, up to **7
+true-stereo unison oscillators per voice**, a **−1 octave sub oscillator**, a **true-stereo 24 dB/oct saturating ZDF
+Cytomic SVF**, and **8-voice polyphony** at 1 voice-budget unit per voice.
+
+- **Wavetable banks (`BANK`, `0..7`):** `WARM` (analog saw/pulse/supershape morphs), `GLASS` (crystalline FM & bell
+  spectra), `CHOIR` (vocal formants *Ah / Eh / Ee / Oh / Oo*), `ORGAN` (additive drawbars & church reeds), `METAL`
+  (inharmonic ring & metallic bells), `ACID` (resonant squelch & folded harmonics), `REED` (woodwind & brass
+  overtones), and `CYBER` (digital formant/bit-wave sweeps). Each frame is precomputed into 4 octave-band-limited
+  mipmaps (`256` samples/cycle) so high notes stay clean without aliasing.
+- **Continuous morph & true-stereo unison:** `MORPH` smoothly crossfades across all 8 frames of the selected bank
+  (and is modulated by `ENV/LFO → SHAPE`). `UNIS` dials from a single centered oscillator (`0`) up to **7 detuned
+  oscillators spread across the stereo field** with equal-power panning — producing true left/right width on a single
+  held note even with track `SPRD = 0`. `SUB` mixes a phase-locked centered `−1 octave` sine/triangle sub-oscillator.
+- **Stereo filter & organic drift:** `CUT`, `RES`, and bipolar `FENV` (`−64..+63`) drive a dual-channel cascaded
+  24 dB/oct saturating zero-delay-feedback Cytomic state-variable filter (`LP24`). `DRIFT` adds gentle per-voice
+  analog pitch and stereo-detune wander.
+- **20 factory presets** span lush stereo pads (`AURORA PAD`, `CATHEDRAL`, `VELVET CHOIR`, `DEEP HORIZON`), crystal
+  keys & plucks (`GLASS PLUCK`, `BELL PRISM`, `STAR CHIME`), modern basses (`SUB MONOLITH`, `ACID PRISM`), and
+  cinematic leads (`HYPER LEAD`, `CYBER DRIFT`, `NEON BRASS`).
+
 ### TRIO: an 8-bit chip voice
 
 **Idea.** Three simple oscillators of the kind in early home-computer sound chips, made to interact.
@@ -186,14 +211,14 @@ Physical models are the most expensive per voice, so PHYS plays 3 voices per tra
   patch adds tune, decay and character offsets for each of 16 drum sounds.
 - Hits are one-shots: key release does not end them, and a DRUM track is always POLY with no glide.
 
-## 4. The same knob, seven meanings
+## 4. The same knob, eight meanings
 
-| Track control | FM6 | ORACLE | VA | MACRO | TRIO | PHYS | DRUM |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| ENV / LFO → **FILTER** | modulator level (MLVL) | cutoff | CUT | TIMBR | CUT | BRIT | — |
-| ENV / LFO → **SHAPE** | feedback | both pulse widths | PWM / FM / Sync depth | MORPH | pulse width | — | — |
-| Loudness envelope | its own (operator EGs) | its own (amp EG) | track ADSR | track ADSR (plus LPG when HIT ON) | track ADSR | track ADSR (on top of the ring-out) | the hit's own decay |
-| HOME knobs 1-4 | MLVL MRAT MEG DTUN | CUT RES TUNE B LVL B | CUT RES FENV DETN | HARM TIMBR MORPH MODEL | CUT RES PW INT2 | STRC BRIT DAMP POS | TUNE TONE DECY SNAP |
+| Track control | FM6 | ORACLE | VA | MACRO | PRISM | TRIO | PHYS | DRUM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ENV / LFO → **FILTER** | modulator level (MLVL) | cutoff | CUT | TIMBR | CUT | CUT | BRIT | — |
+| ENV / LFO → **SHAPE** | feedback | both pulse widths | PWM / FM / Sync depth | MORPH | MORPH | pulse width | — | — |
+| Loudness envelope | its own (operator EGs) | its own (amp EG) | track ADSR | track ADSR (plus LPG when HIT ON) | track ADSR | track ADSR | track ADSR (on top of the ring-out) | the hit's own decay |
+| HOME knobs 1-4 | MLVL MRAT MEG DTUN | CUT RES TUNE B LVL B | CUT RES FENV DETN | HARM TIMBR MORPH MODEL | MORPH UNIS CUT RES | CUT RES PW INT2 | STRC BRIT DAMP POS | TUNE TONE DECY SNAP |
 
 ## 5. Inside: the engine contract (`engine_t`, `core.h`)
 
@@ -209,6 +234,7 @@ allocation, effects, the panel, presets, projects, the Sound Editor protocol) on
 | `render(track, voice, out, n, mod)` | yes | add `n` samples of this voice to `out`; `mod` holds this tick's pitch, filter, shape, amp |
 | `knob[4]` | yes | which parameters the four HOME knobs move |
 | `poly` / `cap` / `units` | optional | voice cap, and its cost in the shared voice budget |
+| `stereo` | optional | engine writes Left into `spread_buf` and Right into `out` for zero-crosstalk true-stereo rendering |
 | `ownenv` + `done` | optional | the engine's own envelopes are the loudness; `done` says when a voice has finished |
 | `block`, `post` | optional | once per block before / after the track's voices (shared state, DC filter) |
 | `alloc`, `legato`, `mono_key` | optional | custom voice choice and mono hand-over (FM6 does it Dexed's way) |
@@ -223,7 +249,7 @@ released when the track switches engine, so only the engines in use cost RAM.
    ENG_MINE = { ... }`. Keep the DSP in fixed point or plain float without 64-bit division (the device's libgcc
    has none); anything placed in `.audio_text` needs `aligned(16)`.
 2. **`#include` it in `engines.c`** next to the others.
-3. **Give it a new index at the end of `ENGINES[]`** (23 today) and raise `NENGINES` in `core.h`. Never reorder or
+3. **Give it a new index at the end of `ENGINES[]`** (24 today) and raise `NENGINES` in `core.h`. Never reorder or
    reuse an index: projects, user presets and the Sound Editor protocol store engine numbers. Retired engines
    keep their slot as `ENG_RETIRED` for this reason.
 4. **Show it:** add the index to `ENGINE_ORDER` (the browsing order) and update `NENG_SHOWN` / `ENG_BUILT` in
@@ -247,6 +273,7 @@ released when the track switches engine, so only the engines in use cost RAM.
 | 8 | retired (GRAIN) | | 20 | reserved (Prophet user bank) |
 | 9 | **PHYS** | | 21 | **MACRO** (Plaits, web/studio build) |
 | 10 | **DRUM** | | 22 | **VA** |
-| 11 | NOISE (legacy builds only) | | 23+ | yours |
+| 11 | NOISE (legacy builds only) | | 23 | **PRISM** (wavetable unison, web/studio build) |
+| | | | 24+ | yours |
 
 A project naming a retired engine loads FM6 in its place (`ENGI_FALLBACK`).
