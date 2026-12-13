@@ -7,13 +7,14 @@ A **sound engine** is the part of Tessella that turns a note into audio. Each of
 and one of its presets. The sequencer and generators decide *which* notes play and *when*; the engine decides
 *what they sound like*.
 
-## 1. The six engines at a glance
+## 1. The seven engines at a glance
 
 | Engine | Kind of synthesis | Sounds like | Presets | Voices per track | Its 8 EDIT controls | Comes from |
 | --- | --- | --- | --- | --- | --- | --- |
 | **FM6** | 6-operator FM (frequency modulation), DX7-compatible | electric pianos, bells, brass, basses, plucks, glassy pads | 40 | 16 | ALG FB MLVL MRAT MEG VMOD DTUN AEG | Dexed / MSFA restated in C; patches by Felucca and Melodee |
 | **ORACLE** | subtractive analog: 2 oscillators, Poly-Mod, 4-pole ladder | fat polysynth leads, brass, pads, sync sweeps | 24 | up to 8 (5 on one core) | CUT RES TUNE A TUNE B PW A PW B LVL A LVL B | after the Prophet-5; Melodee's Prophet engine, back under its own name |
 | **VA** | subtractive virtual analog: 2 osc + sub, FM/Ring/Sync, 12/24 dB LP/BP/HP, 3 EGs, 2 LFOs | supersaw leads, acid & sub basses, brass, plucks, sync & FM sweeps, warm pads | 16 | 8 | WAVE TUNE DETN SUB TYPE CUT RES FENV | Tessella's own design, inspired by the Synth1 / Nord Lead / fm1-sy1 lineage |
+| **MACRO** | 24-model macro oscillator (Mutable Instruments Plaits, full Orange/Green/Red banks) | 6-op FM, wave terrain, string machine, chiptune, VA/VCF, waveshaper, formant, wavetable, chords, choir/speech, swarm, particle, pluck, modal bell, analog drums | 24 | 8 | MODEL HARM TIMBR MORPH DECAY COLOR HIT AUX | Mutable Instruments Plaits by Emilie Gillet (MIT), wrapped in an 8-voice polyphonic C++ pool |
 | **TRIO** | 3-oscillator 8-bit chip synth, ring mod, hard sync, multimode filter | chiptune leads, arps, buzzy basses, chip choirs | 16 | 8 | WAVE INT2 INT3 DTN MODE CUT RES PW | Melodee's own design, in the style of early home-computer sound chips |
 | **PHYS** | physical modelling: modal bodies, strings, drum heads, sympathetic strings | marimba, bells, plucked strings, sitar, hand drums | 17 | 3 | MODEL STRC BRIT DAMP POS ACC BOW EXC | DaisySP (Electrosmith, Emilie Gillet) and Mutable Rings, ported to fixed point |
 | **DRUM** | circuit-modelled drum machine, 8 lanes | TR-808 and TR-909 style kits | 2 (808 KIT, 909 KIT) | 8 lanes | KIT TUNE TONE DECY SNAP ACC KICK DRV | 808 circuits after Werner et al. (DAFx-14, ICMC-SMC 2014); 909 from 9W9 |
@@ -118,6 +119,29 @@ sub & acid basses, sync sweeps, glassy ring-mod bells, and warm pads.
   track LFO (`LFO 1`) and a per-voice PWM / analog-drift LFO (`LFO 2`).
 - **16 factory presets** cover leads, pads, basses, brass, plucks, sync sweeps, FM/ring bells, and classic VA keys.
 
+### MACRO: 24-model polyphonic macro oscillator (Plaits)
+
+**Idea.** An 8-voice polyphonic macro oscillator (`firmware/src/eng_macro.c`, `firmware/src/macro_glue.cc`) built on
+Emilie Gillet's **Mutable Instruments Plaits** (`firmware/third_party/mi`, MIT), exposing **all 24 Plaits v1.2 models**
+with up to 8 simultaneous voices per track (at 1 voice-budget unit per voice, so an 8-note MACRO chord plays
+cleanly alongside other tracks within the standard 16-unit budget).
+
+- **All 24 models** (`MODEL`, `0..23`):
+  - **Orange bank (0–7):** `VCF` (classic VA with resonant VCF), `PHASE` (phase distortion), `FM 1` / `FM 2` / `FM 3`
+    (three 32-patch 6-operator DX7-style FM banks), `TERRN` (2D wave terrain), `STRNG` (string machine ensemble),
+    `CHIP` (chiptune arpeggio/chord).
+  - **Green bank (8–15):** `VA` (detuned dual VA), `WSHP` (waveshaper / wavefolder), `2OP` (2-operator FM), `GRAIN`
+    (grainlet formant), `HARM` (harmonic additive), `WTBL` (4-bank wavetable), `CHORD` (polyphonic chord generator),
+    `VOX` (vowel & speech synthesis).
+  - **Red bank (16–23):** `SWARM` (8-oscillator saw swarm), `NOISE` (clocked filtered noise), `PART` (resonant
+    particle cloud), `PLUCK` (inharmonic plucked string), `BELL` (modal resonator), `KICK` (analog bass drum), `SNARE`
+    (analog snare), `HAT` (metallic hi-hat).
+- **EDIT pages:** `MACRO` (`MODEL`, `HARM`, `TIMBR`, `MORPH`) and `GATE` (`DECAY`, `COLOR` for LPG response, `HIT` =
+  `OFF` lets the track ADSR shape sustained notes, `ON` triggers Plaits' internal low-pass gate / struck & 6-op FM
+  envelopes, and `AUX` blends Plaits' secondary output).
+- **24 factory presets** give every single Plaits model its own polyphonic starting point (`INIT MACRO` through
+  `METAL HAT`).
+
 ### TRIO: an 8-bit chip voice
 
 **Idea.** Three simple oscillators of the kind in early home-computer sound chips, made to interact.
@@ -162,14 +186,14 @@ Physical models are the most expensive per voice, so PHYS plays 3 voices per tra
   patch adds tune, decay and character offsets for each of 16 drum sounds.
 - Hits are one-shots: key release does not end them, and a DRUM track is always POLY with no glide.
 
-## 4. The same knob, six meanings
+## 4. The same knob, seven meanings
 
-| Track control | FM6 | ORACLE | VA | TRIO | PHYS | DRUM |
-| --- | --- | --- | --- | --- | --- | --- |
-| ENV / LFO → **FILTER** | modulator level (MLVL) | cutoff | CUT | CUT | BRIT | — |
-| ENV / LFO → **SHAPE** | feedback | both pulse widths | PWM / FM / Sync depth | pulse width | — | — |
-| Loudness envelope | its own (operator EGs) | its own (amp EG) | track ADSR | track ADSR | track ADSR (on top of the ring-out) | the hit's own decay |
-| HOME knobs 1-4 | MLVL MRAT MEG DTUN | CUT RES TUNE B LVL B | CUT RES FENV DETN | CUT RES PW INT2 | STRC BRIT DAMP POS | TUNE TONE DECY SNAP |
+| Track control | FM6 | ORACLE | VA | MACRO | TRIO | PHYS | DRUM |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ENV / LFO → **FILTER** | modulator level (MLVL) | cutoff | CUT | TIMBR | CUT | BRIT | — |
+| ENV / LFO → **SHAPE** | feedback | both pulse widths | PWM / FM / Sync depth | MORPH | pulse width | — | — |
+| Loudness envelope | its own (operator EGs) | its own (amp EG) | track ADSR | track ADSR (plus LPG when HIT ON) | track ADSR | track ADSR (on top of the ring-out) | the hit's own decay |
+| HOME knobs 1-4 | MLVL MRAT MEG DTUN | CUT RES TUNE B LVL B | CUT RES FENV DETN | HARM TIMBR MORPH MODEL | CUT RES PW INT2 | STRC BRIT DAMP POS | TUNE TONE DECY SNAP |
 
 ## 5. Inside: the engine contract (`engine_t`, `core.h`)
 
@@ -221,7 +245,7 @@ released when the track switches engine, so only the engines in use cost RAM.
 | 6 | **TRIO** | | 14-18 | retired / reserved (OBXF, CZ-1, 16-18) |
 | 7 | WHEEL (legacy builds only) | | 19 | **ORACLE** |
 | 8 | retired (GRAIN) | | 20 | reserved (Prophet user bank) |
-| 9 | **PHYS** | | 21 | retired (MACRO) |
+| 9 | **PHYS** | | 21 | **MACRO** (Plaits, web/studio build) |
 | 10 | **DRUM** | | 22 | **VA** |
 | 11 | NOISE (legacy builds only) | | 23+ | yours |
 
